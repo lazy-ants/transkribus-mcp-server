@@ -1,6 +1,7 @@
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, Method } from 'axios';
 import {
   CREDITS_API_BASE,
+  DATASET_API_BASE,
   MAX_RETRIES,
   METAGRAPHO_API_BASE,
   METAGRAPHO_CLIENT_ID,
@@ -14,8 +15,8 @@ import {
 
 /**
  * Client for the Transkribus services that take the READCOOP OIDC bearer: the
- * Metagrapho ("Processing") API and the Credits API's cost preview. Both share one
- * token; each has its own axios instance pinned to its own host.
+ * Metagrapho ("Processing") API, the Credits API's cost preview and the Dataset API's
+ * read routes. All share one token; each has its own axios instance pinned to its own host.
  *
  * Deliberately independent of services/transkribus.ts. That module speaks to a
  * different service with a different auth scheme (a JSESSIONID cookie), and its
@@ -45,6 +46,7 @@ let tokenInFlight: Promise<string> | null = null;
 
 let clientInstance: AxiosInstance | null = null;
 let creditsClientInstance: AxiosInstance | null = null;
+let datasetClientInstance: AxiosInstance | null = null;
 let tokenClientInstance: AxiosInstance | null = null;
 
 export type ProcessingBackend = 'v1' | 'v2';
@@ -108,7 +110,7 @@ class ProcessingTimeout extends Error {
 
 /**
  * Build the error for a failed call to an OIDC-bearer service in this module
- * (Processing or Credits).
+ * (Processing, Credits or Dataset).
  *
  * FIXED STRINGS AND A NUMERIC STATUS ONLY — never the response body, the status
  * text, a header, or the AxiosError as `cause`.
@@ -225,7 +227,7 @@ async function passwordGrant(): Promise<string> {
   if (!creds) {
     throw new Error(
       'TRANSKRIBUS_USER and TRANSKRIBUS_PASSWORD environment variables are required ' +
-      'for the Transkribus Processing and Credits APIs, or set TRANSKRIBUS_ACCESS_TOKEN directly.'
+      'for the Transkribus Processing, Credits and Dataset APIs, or set TRANSKRIBUS_ACCESS_TOKEN directly.'
     );
   }
   const params = new URLSearchParams();
@@ -578,6 +580,24 @@ export async function creditsCostPreview(query: CostPreviewQuery): Promise<unkno
   }
 }
 
+/** Fixed to the Dataset host and never routed through getProcessingBackend(). */
+function getDatasetClient(): AxiosInstance {
+  if (!datasetClientInstance) {
+    datasetClientInstance = createClient(() => DATASET_API_BASE, 'Dataset API');
+  }
+  return datasetClientInstance;
+}
+
+/** GET a read-only Dataset API route; the body is returned unchanged. Redirects are
+ *  not followed, so the bearer cannot leave the Dataset host. */
+export async function datasetGet<T = unknown>(path: string): Promise<T> {
+  try {
+    return (await getDatasetClient().get<T>(path, { maxRedirects: 0 })).data;
+  } catch (err) {
+    throw metagraphoError('Dataset API request', err);
+  }
+}
+
 /** Test-only surface for the pure helpers that have no other seam. Exported as
  *  a single namespace so it is obvious at a glance that nothing here is API. */
 export const __testing = { retryDelayMs };
@@ -590,5 +610,6 @@ export function resetMetagraphoStateForTests(): void {
   tokenInFlight = null;
   clientInstance = null;
   creditsClientInstance = null;
+  datasetClientInstance = null;
   tokenClientInstance = null;
 }

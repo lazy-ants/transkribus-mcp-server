@@ -4,13 +4,14 @@
 
 MCP server for the [Transkribus REST API](https://transkribus.eu/). Manage collections, documents, HTR/OCR recognition, models, and more through the Model Context Protocol.
 
-**301 tools by default**, or **303 with Processing v2**, across 23 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
+**304 tools by default**, or **306 with Processing v2**, across 24 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
 
-> **API scope:** This server covers **three** Transkribus APIs:
+> **API scope:** This server covers **four** Transkribus APIs:
 >
 > - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based — 296 tools;
 > - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 4 `transkribus_processing_*` tools with the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`), or 6 with the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`);
-> - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools.
+> - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools;
+> - the **Dataset API** (`https://api-dataset.transkribus.org`), same OIDC bearer — 3 read-only `transkribus_dataset_*` tools that look up dataset and version IDs for model filters.
 >
 > v2 requires explicit selection. Its [published OpenAPI](https://api-staging.transkribus.org/v2/openapi.json) names a staging server; production v2 availability has not been confirmed. Both backends take `config.textRecognition.htrId`.
 
@@ -191,9 +192,10 @@ export TRANSKRIBUS_SESSION_ID=your-session-id
 | `TRANSKRIBUS_SESSION_ID` | — | An existing session id; used when the keyring has no `session-id` entry |
 | `TRANSKRIBUS_KEYRING_SERVICE` | `transkribus-mcp` | Keyring service name. Override to connect to several Transkribus accounts at once — run one server instance per account, each with its own service name |
 
-### Processing and Credits API credentials
+### Processing, Credits and Dataset API credentials
 
-The `transkribus_processing_*` tools and `transkribus_credit_preview_costs` talk to
+The `transkribus_processing_*` tools, `transkribus_credit_preview_costs` and the
+`transkribus_dataset_*` tools talk to
 services with a different auth scheme. They exchange `TRANSKRIBUS_USER` +
 `TRANSKRIBUS_PASSWORD` for an OIDC bearer token (READCOOP SSO password grant, client
 `processing-api-client`) and refresh it automatically. `TRANSKRIBUS_SESSION_ID` does not
@@ -218,6 +220,30 @@ documents no value list for `modelType` and `provider`. Passing both `colId` and
 present, says which path answered (`legacy`, `local` or `local-fallback`). `credits`
 restricts the pool to `USER_ONLY` or `COLLECTION_ONLY`; leave it out for the upstream
 default. The preview spends no credits, and the server calls no other Credits API route.
+
+### Dataset discovery
+
+Three read-only tools look up the dataset and version IDs that model discovery can filter by.
+They call the fixed host `https://api-dataset.transkribus.org` with the OIDC credentials above
+and return the vendor response unchanged; the
+[published OpenAPI](https://docs.transkribus.org/specs/dataset-api.json) documents no response
+schema for these routes.
+
+| Tool | Route | Input |
+|---|---|---|
+| `transkribus_dataset_list` | `GET /v1/datasets` | — |
+| `transkribus_dataset_list_versions` | `GET /v1/datasets/{id}/versions` | `datasetId` |
+| `transkribus_dataset_get_splits` | `GET /v1/datasets/{id}/versions/{vid}/splits` | `datasetId`, `datasetVersionId` |
+
+Pass each ID to these tools exactly as the Dataset API returns it. To find models trained on a
+dataset version, give the IDs to `transkribus_model_get_by_type`, for example
+`{ "type": "text", "datasetId": 42, "datasetVersionId": 7 }`. On the TrpServer side those two
+filters are positive int32 integers, so only positive numeric IDs apply; a non-numeric dataset
+ID such as `model_12` (the Dataset API's name for a model's own training data) cannot be passed
+to them.
+
+On 2026-12-13 the Dataset host answered HTTP 503 to every request, so these tools have been
+verified against the published contract only, not against the live service.
 
 ### Optional Processing v2 beta
 
@@ -286,12 +312,12 @@ REST API.
 
 | Command | Domains | Tools |
 |---|---|---|
-| `transkribus-mcp-server` | All 23 domains | 301 (303 with v2) |
+| `transkribus-mcp-server` | All 24 domains | 304 (306 with v2) |
 | `transkribus-mcp-collections` | Auth, Collections (core/docs/pages/users/crowd/editdecl/credits/stats/labels/activity/tags) | 132 |
 | `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 63 |
 | `transkribus-mcp-transcription` | Auth, Recognition, Layout Analysis, PyLaia, P2PaLA, DU | 46 |
 | `transkribus-mcp-users` | Auth, Users, Crowdsourcing, eLearning | 29 |
-| `transkribus-mcp-models` | Auth, Models | 22 |
+| `transkribus-mcp-models` | Auth, Models, Datasets | 25 |
 | `transkribus-mcp-jobs` | Auth, Jobs, Actions | 19 |
 | `transkribus-mcp-search` | Auth, Search, KWS | 16 |
 | `transkribus-mcp-processing` | Processing — no legacy auth tools | 4 (6 with v2) |
