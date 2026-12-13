@@ -47,30 +47,6 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 2. GET /models/list
-  server.registerTool(
-    'transkribus_model_list',
-    {
-      title: 'List Models',
-      description: 'List available models with optional pagination and filtering.',
-      inputSchema: z.object({
-        ...PaginationParams,
-        userid: intCoerce(z.number().int()).optional().describe('Filter by user ID'),
-        type: z.string().optional().describe('Filter by model type'),
-        prov: z.string().optional().describe('Filter by model provider'),
-        collId: intCoerce(z.number().int()).optional().describe('Filter by collection ID'),
-        filter: z.string().optional().describe('Filter string'),
-        releaseLevel: intCoerce(z.number().int()).optional().describe('Filter by release level'),
-        onlyActive: z.boolean().optional().describe('Only return active models (default true)'),
-        all: z.boolean().optional().describe('Return all models including inactive (default false)'),
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      return transkribusRequest('GET', '/models/list', undefined, params);
-    })
-  );
-
   // 3. GET /models/{modelId}
   server.registerTool(
     'transkribus_model_get',

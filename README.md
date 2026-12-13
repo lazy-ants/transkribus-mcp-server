@@ -4,11 +4,11 @@
 
 MCP server for the [Transkribus REST API](https://transkribus.eu/). Manage collections, documents, HTR/OCR recognition, models, and more through the Model Context Protocol.
 
-**302 tools by default**, or **304 with Processing v2**, across 23 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
+**300 tools by default**, or **302 with Processing v2**, across 23 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
 
 > **API scope:** This server covers **two** Transkribus APIs:
 >
-> - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based — 298 tools;
+> - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based — 296 tools;
 > - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 4 `transkribus_processing_*` tools with the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`), or 6 with the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`).
 >
 > v2 requires explicit selection. Its [published OpenAPI](https://api-staging.transkribus.org/v2/openapi.json) names a staging server; production v2 availability has not been confirmed. Both backends take `config.textRecognition.htrId`.
@@ -245,12 +245,12 @@ documents the Developer Platform's existing `/v2/processes` contract.
 
 | Command | Domains | Tools |
 |---|---|---|
-| `transkribus-mcp-server` | All 23 domains | 302 (304 with v2) |
+| `transkribus-mcp-server` | All 23 domains | 300 (302 with v2) |
 | `transkribus-mcp-collections` | Auth, Collections (core/docs/pages/users/crowd/editdecl/credits/stats/labels/activity/tags) | 132 |
 | `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 62 |
-| `transkribus-mcp-transcription` | Auth, Recognition, Layout Analysis, PyLaia, P2PaLA, DU | 47 |
+| `transkribus-mcp-transcription` | Auth, Recognition, Layout Analysis, PyLaia, P2PaLA, DU | 46 |
 | `transkribus-mcp-users` | Auth, Users, Crowdsourcing, eLearning | 29 |
-| `transkribus-mcp-models` | Auth, Models | 23 |
+| `transkribus-mcp-models` | Auth, Models | 22 |
 | `transkribus-mcp-jobs` | Auth, Jobs, Actions | 19 |
 | `transkribus-mcp-search` | Auth, Search, KWS | 16 |
 | `transkribus-mcp-processing` | Processing — no legacy auth tools | 4 (6 with v2) |

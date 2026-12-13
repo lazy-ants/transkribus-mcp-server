@@ -1,0 +1,21 @@
+tools/list: 303 tools
+  transkribus_model_list: NOT registered
+  transkribus_recog_list_models: NOT registered
+  transkribus_model_get_by_type: registered
+SKIP transkribus_model_list {}: not registered
+SKIP transkribus_model_list {"type":"text"}: not registered
+SKIP transkribus_model_list {"type":"layout"}: not registered
+SKIP transkribus_model_list {"type":"smartextract"}: not registered
+SKIP transkribus_model_list {"type":"classifier"}: not registered
+SKIP transkribus_model_list {"type":"all"}: not registered
+SKIP transkribus_model_list {"type":"TEXT"}: not registered
+SKIP transkribus_model_list {"type":"htr"}: not registered
+SKIP transkribus_model_list {"type":"HTR"}: not registered
+SKIP transkribus_model_list {"type":"pylaia"}: not registered
+SKIP transkribus_model_list {"type":"PyLaia"}: not registered
+SKIP transkribus_model_list {"type":"ocr"}: not registered
+SKIP transkribus_model_list {"type":"la"}: not registered
+SKIP transkribus_model_list {"type":"baseline"}: not registered
+SKIP transkribus_model_list {"all":true}: not registered
+SKIP transkribus_recog_list_models {}: not registered
+OK    transkribus_model_get_by_type {"type":"text","nValues":1}: 1 item(s) returned, total=491

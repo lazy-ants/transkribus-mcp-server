@@ -60,13 +60,13 @@ function toolCount(server: McpServer): number {
 describe('Transkribus MCP Server — smoke tests', () => {
   beforeEach(() => vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', 'v1'));
   afterEach(() => vi.unstubAllEnvs());
-  it('registers 302 tools for the full server', () => {
+  it('registers 300 tools for the full server', () => {
     const server = freshServer();
     registerAll(server, fullEntry);
-    // 5 auth + 127 collections + 42 recognition/training + 18 models
+    // 5 auth + 127 collections + 41 recognition/training + 17 models
     // + 11 search/KWS + 14 jobs/actions + 24 users/crowd/eLearning + 57 admin/system
     // + 4 processing (Metagrapho)
-    expect(toolCount(server)).toBe(302);
+    expect(toolCount(server)).toBe(300);
   });
 
   it('registers 5 auth tools', () => {
@@ -91,16 +91,16 @@ describe('Transkribus MCP Server — smoke tests', () => {
     expect(toolCount(server)).toBe(127);
   });
 
-  it('registers 33 recognition tools', () => {
+  it('registers 32 recognition tools', () => {
     const server = freshServer();
     registerRecognitionTools(server);
-    expect(toolCount(server)).toBe(33);
+    expect(toolCount(server)).toBe(32);
   });
 
-  it('registers 18 model tools', () => {
+  it('registers 17 model tools', () => {
     const server = freshServer();
     registerModelTools(server);
-    expect(toolCount(server)).toBe(18);
+    expect(toolCount(server)).toBe(17);
   });
 
   it('registers 6 search tools', () => {
@@ -218,16 +218,16 @@ describe('Transkribus MCP Server — smoke tests', () => {
     expect(toolCount(server)).toBe(132); // 5 auth + 127 collections
   });
 
-  it('registers 47 tools for transcription entry point', () => {
+  it('registers 46 tools for transcription entry point', () => {
     const server = freshServer();
     registerAll(server, transcriptionEntry);
-    expect(toolCount(server)).toBe(47); // 5 + 33 + 5 + 2 + 1 + 1
+    expect(toolCount(server)).toBe(46); // 5 + 32 + 5 + 2 + 1 + 1
   });
 
-  it('registers 23 tools for models entry point', () => {
+  it('registers 22 tools for models entry point', () => {
     const server = freshServer();
     registerAll(server, modelsEntry);
-    expect(toolCount(server)).toBe(23); // 5 + 18
+    expect(toolCount(server)).toBe(22); // 5 + 17
   });
 
   it('registers 16 tools for search entry point', () => {
@@ -268,11 +268,11 @@ describe('Transkribus MCP Server — smoke tests', () => {
     expect(toolCount(server)).toBe(4);
   });
 
-  it('registers 304 full-server and 6 processing-entry tools with v2 selected', () => {
+  it('registers 302 full-server and 6 processing-entry tools with v2 selected', () => {
     vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', 'v2');
     const fullServer = freshServer();
     registerAll(fullServer, fullEntry);
-    expect(toolCount(fullServer)).toBe(304);
+    expect(toolCount(fullServer)).toBe(302);
     const processingServer = freshServer();
     registerAll(processingServer, processingEntry);
     expect(toolCount(processingServer)).toBe(6);

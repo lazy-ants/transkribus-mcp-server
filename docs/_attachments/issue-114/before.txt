@@ -1,0 +1,21 @@
+tools/list: 305 tools
+  transkribus_model_list: registered
+  transkribus_recog_list_models: registered
+  transkribus_model_get_by_type: registered
+ERROR transkribus_model_list {}: Error: Transkribus API error 400: Invalid type: null
+ERROR transkribus_model_list {"type":"text"}: Error: Transkribus API error 400: Invalid type: text
+ERROR transkribus_model_list {"type":"layout"}: Error: Transkribus API error 400: Invalid type: layout
+ERROR transkribus_model_list {"type":"smartextract"}: Error: Transkribus API error 400: Invalid type: smartextract
+ERROR transkribus_model_list {"type":"classifier"}: Error: Transkribus API error 400: Invalid type: classifier
+ERROR transkribus_model_list {"type":"all"}: Error: Transkribus API error 400: Invalid type: all
+ERROR transkribus_model_list {"type":"TEXT"}: Error: Transkribus API error 400: Invalid type: TEXT
+ERROR transkribus_model_list {"type":"htr"}: Error: Transkribus API error 400: Invalid type: htr
+ERROR transkribus_model_list {"type":"HTR"}: Error: Transkribus API error 400: Invalid type: HTR
+ERROR transkribus_model_list {"type":"pylaia"}: Error: Transkribus API error 400: Invalid type: pylaia
+ERROR transkribus_model_list {"type":"PyLaia"}: Error: Transkribus API error 400: Invalid type: PyLaia
+ERROR transkribus_model_list {"type":"ocr"}: Error: Transkribus API error 400: Invalid type: ocr
+ERROR transkribus_model_list {"type":"la"}: Error: Transkribus API error 400: Invalid type: la
+ERROR transkribus_model_list {"type":"baseline"}: Error: Transkribus API error 400: Invalid type: baseline
+ERROR transkribus_model_list {"all":true}: Error: Transkribus API error 403: Only admins can list all available models!
+ERROR transkribus_recog_list_models {}: Error: Transkribus API error 404: You are trying to use a deprecated API. Please update your Transkribus installation or refer to our API docs.
+OK    transkribus_model_get_by_type {"type":"text","nValues":1}: 1 item(s) returned, total=491

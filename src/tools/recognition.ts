@@ -214,27 +214,6 @@ export function registerRecognitionTools(server: McpServer): void {
     })
   );
 
-  // 12. GET /recognition/list
-  server.registerTool(
-    'transkribus_recog_list_models',
-    {
-      title: 'List Recognition Models',
-      description: 'List available recognition models with optional filtering.',
-      inputSchema: z.object({
-        ...PaginationParams,
-        provider: z.string().optional().describe('Filter by model provider'),
-        collId: z.number().int().optional().describe('Filter by collection ID'),
-        prov: z.string().optional().describe('Filter by provider (alternative)'),
-        filter: z.string().optional().describe('Filter string'),
-        releaseLevel: z.number().int().optional().describe('Filter by release level'),
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      return transkribusRequest('GET', '/recognition/list', undefined, params);
-    })
-  );
-
   // 13. POST /recognition/ocr
   server.registerTool(
     'transkribus_recog_run_ocr',
