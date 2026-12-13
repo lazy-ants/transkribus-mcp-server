@@ -35,9 +35,10 @@ const TOKEN_REJECTED_MESSAGE =
 
 // Conservative acceptance rule: printable ASCII without spaces (the value is
 // trimmed first) — every RFC 6750 token fits. axios strips control characters
-// from header values, so such a token would go out altered and the 401 check
-// and the redaction layer would look for a value that was never sent; spaces
-// and non-ASCII are refused too, as no access token contains them.
+// from header values, so a token containing them would go out altered: value
+// redaction would miss the form actually sent, and a control-only value would
+// leave a bare "Bearer" that sentWithBearer does not recognise. Spaces and
+// non-ASCII are refused too, as no access token contains them.
 const SENDABLE_TOKEN_RE = /^[\x21-\x7E]+$/;
 
 // A locked or unresponsive credential store must not stall the MCP stdio

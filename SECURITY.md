@@ -83,8 +83,8 @@ variable, without falling back to legacy login. The HTTP error-redaction layer
 deletes the header and value-redacts the token wherever a response echoes it in a
 string value. The value is trimmed, and one with spaces or characters outside
 printable ASCII is refused before any request: axios strips control characters
-from header values, so such a token would not go out as configured. The
-Processing and Credits APIs keep their own `TRANSKRIBUS_ACCESS_TOKEN`.
+from header values, so a token containing them would not go out as configured.
+The Processing and Credits APIs keep their own `TRANSKRIBUS_ACCESS_TOKEN`.
 
 Notes relevant to the supply-chain and credential surface:
 
