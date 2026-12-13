@@ -52,6 +52,14 @@ export const IdSchema = intCoerce(z.number().int().positive()).describe('Resourc
 export const TranscriptIdSchema = intCoerce(z.number().int().positive()).describe('Transcript ID');
 export const UserIdSchema = intCoerce(z.number().int().positive()).describe('User ID');
 
+// TrpServer's OpenAPI query arrays (form/explode) go out as repeated keys
+// (`collId=12&collId=34`) through the shared client's paramsSerializer. Fields
+// that took a single value before still accept one: a bare scalar is wrapped
+// into a one-element array, and tools/list advertises only the array form.
+export const wrapScalar = (v: unknown) => (v === undefined || Array.isArray(v) ? v : [v]);
+
+export const queryList = <T extends z.ZodType>(item: T) => z.preprocess(wrapScalar, z.array(item));
+
 // Encodes a single path segment for interpolation into a REST URL template
 // (e.g. `/models/${pathSeg(type)}`). encodeURIComponent alone does NOT stop
 // path traversal: it never escapes '.', so pathSeg('..') === '..' — and

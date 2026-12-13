@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { transkribusRequest, transkribusUpload } from '../services/transkribus.js';
 import { handleToolRequest } from '../helpers.js';
-import { CollIdSchema, DocIdSchema, PaginationParams, UserIdSchema, paginationWithDefaults } from '../schemas/common.js';
+import { CollIdSchema, DocIdSchema, PaginationParams, UserIdSchema, paginationWithDefaults, queryList } from '../schemas/common.js';
 import { ExportDocsSchema, ExportOptionsShape, buildDocumentSelection, buildExportParameters } from '../schemas/export.js';
 import { appendBytesPart, appendFilePart, appendTextPart, exactlyOneOf, readLocalPdf } from '../uploads-io.js';
 
@@ -17,11 +17,11 @@ export function registerCollectionCoreTools(server: McpServer): void {
       inputSchema: z.object({
         excludeEmpty: z.boolean().optional().describe('Exclude empty collections'),
         filter: z.string().optional().describe('Filter string'),
-        role: z.string().optional().describe('Filter by user role'),
+        role: queryList(z.string()).optional().describe('Filter by one or more user roles'),
         userid: z.number().int().optional().describe('Filter by user ID'),
         ...paginationWithDefaults({ index: 0, nValues: 0 }),
         favorites: z.boolean().optional().describe('Filter favorites only'),
-        collId: z.string().optional().describe('Filter by collection ID'),
+        collId: queryList(CollIdSchema).optional().describe('Filter by one or more collection IDs'),
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
