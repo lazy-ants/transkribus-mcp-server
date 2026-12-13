@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `transkribus_model_add_collection` sends the collection as a TrpCollection body,
   `{ colId }`, as the OpenAPI spec and the vendor's client do. It sent `{ collId }`,
   a field TrpCollection does not have (#116).
+- `transkribus_coll_list` takes `role` and `collId` as arrays and sends them as repeated
+  query keys (`collId=12&collId=34`), as `GET /collections` declares. Before, both were
+  single strings, so a call with several collection IDs or roles was rejected before any
+  request. A single role, or a single ID as a number or numeric string, is still accepted
+  (#106).
 
 ## [4.2.0] — 2026-11-13
 
