@@ -1,0 +1,9 @@
+#104 unauthenticated probe
+server version           4.70.0-SNAPSHOT
+securitySchemes          {"oAuth2AuthCode":{"type":"oauth2","flows":["authorizationCode"],"tokenUrl":"https://account.readcoop.eu/auth/realms/readcoop/protocol/openid-connect/token"}}
+global security          [{"oAuth2AuthCode":["openid"]}]
+POST /auth/login         deprecated=true
+operations / with own security 249 / 0
+
+GET /auth/details  no credentials     status=401 www-authenticate=- type=text/html;charset=utf-8 body="<!doctype html><html lang=\"en\"><head><title>HTTP Status 401 – Unauthorized</title><style type=\"text/css\">body {font-family:Tahoma,Arial,sans"
+GET /auth/details  Bearer <invalid>   status=401 www-authenticate=- type=text/html;charset=utf-8 body="<!doctype html><html lang=\"en\"><head><title>HTTP Status 401 – Unauthorized</title><style type=\"text/css\">body {font-family:Tahoma,Arial,sans"

@@ -74,6 +74,15 @@ Each credential is resolved in this order, independently of the others:
 2. **`TRANSKRIBUS_USER` / `TRANSKRIBUS_PASSWORD` / `TRANSKRIBUS_SESSION_ID`**
    environment variables (fallback).
 
+**Opt-in TrpServer access token.** When `TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN` is set
+(environment only), the lookup above is skipped for TrpServer: the token is sent
+only as `Authorization: Bearer` to the fixed `https://transkribus.eu` origin, never
+as a cookie, and `/auth/login` is never called. axios removes the header on any
+redirect to another origin. A 401 is reported with a fixed message naming the
+variable, without falling back to legacy login. The HTTP error-redaction layer
+deletes the header and value-redacts the token wherever a response echoes it in a
+string value. The Processing API keeps its own `TRANSKRIBUS_ACCESS_TOKEN`.
+
 Notes relevant to the supply-chain and credential surface:
 
 - **`@napi-rs/keyring` is a native module shipped as prebuilt platform
@@ -124,6 +133,10 @@ Notes relevant to the supply-chain and credential surface:
   tokens, and a Transkribus endpoint that echoed a submitted password back in a
   response body is a separate, known gap rather than something this resolution
   order addresses.
+- **Dependency debug output prints credentials.** Enabling a dependency's debug
+  logging (for example `DEBUG=follow-redirects`) writes outgoing request headers —
+  the session cookie or the bearer token — to stderr before any redaction runs.
+  Do not enable it in a session whose output is recorded or shared.
 
 ## Responsible disclosure
 

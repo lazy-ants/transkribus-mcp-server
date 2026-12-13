@@ -1,0 +1,9 @@
+{"version":3,"term":{"cols":80,"rows":24},"timestamp":1797186981,"command":"node docs/_attachments/issue-104/probe-bearer-contract.mjs","env":{"SHELL":"/bin/zsh"}}
+[0.048, "o", "#104 unauthenticated probe\r\n"]
+[0.370, "o", "server version           4.70.0-SNAPSHOT\r\n"]
+[0.000, "o", "securitySchemes          {\"oAuth2AuthCode\":{\"type\":\"oauth2\",\"flows\":[\"authorizationCode\"],\"tokenUrl\":\"https://account.readcoop.eu/auth/realms/readcoop/protocol/openid-connect/token\"}}\r\nglobal security          [{\"oAuth2AuthCode\":[\"openid\"]}]\r\n"]
+[0.000, "o", "POST /auth/login         deprecated=true\r\n"]
+[0.000, "o", "operations / with own security \u001b[33m249\u001b[39m / \u001b[33m0\u001b[39m\r\n\r\n"]
+[0.058, "o", "GET /auth/details  no credentials     status=401 www-authenticate=- type=text/html;charset=utf-8 body=\"<!doctype html><html lang=\\\"en\\\"><head><title>HTTP Status 401 – Unauthorized</title><style type=\\\"text/css\\\">body {font-family:Tahoma,Arial,sans\"\r\n"]
+[0.060, "o", "GET /auth/details  Bearer <invalid>   status=401 www-authenticate=- type=text/html;charset=utf-8 body=\"<!doctype html><html lang=\\\"en\\\"><head><title>HTTP Status 401 – Unauthorized</title><style type=\\\"text/css\\\">body {font-family:Tahoma,Arial,sans\"\r\n"]
+[0.003, "x", "0"]

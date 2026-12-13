@@ -173,14 +173,15 @@ describe('selectCredentials (pure credential-source selection)', () => {
     }
     expect(message, 'expected selectCredentials to throw').not.toBe('');
 
-    // Actionable: names both sources, all three env vars, and how to change the
-    // service name.
+    // Actionable: names both sources, all three env vars, the TrpServer token
+    // alternative (#104), and how to change the service name.
     expect(message).toContain('OS keyring');
     expect(message).toContain(DEFAULT_SERVICE);
     expect(message).toContain('TRANSKRIBUS_USER');
     expect(message).toContain('TRANSKRIBUS_PASSWORD');
     expect(message).toContain('TRANSKRIBUS_SESSION_ID');
     expect(message).toContain('TRANSKRIBUS_KEYRING_SERVICE');
+    expect(message).toContain('TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN');
     // …and echoes no supplied value. The selector takes no service argument at
     // all, so a TRANSKRIBUS_KEYRING_SERVICE mistakenly set to the password
     // cannot reach the message either.

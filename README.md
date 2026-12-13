@@ -8,7 +8,7 @@ MCP server for the [Transkribus REST API](https://transkribus.eu/). Manage colle
 
 > **API scope:** This server covers **four** Transkribus APIs:
 >
-> - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based — 296 tools;
+> - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based, or with an [OAuth2 access token](#trpserver-oauth2-access-token-opt-in) you supply — 296 tools;
 > - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 4 `transkribus_processing_*` tools with the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`), or 6 with the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`);
 > - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools;
 > - the **Dataset API** (`https://api-dataset.transkribus.org`), same OIDC bearer — 3 read-only `transkribus_dataset_*` tools that look up dataset and version IDs for model filters.
@@ -191,6 +191,30 @@ export TRANSKRIBUS_SESSION_ID=your-session-id
 | `TRANSKRIBUS_PASSWORD` | — | Account password; used when the keyring has no `password` entry |
 | `TRANSKRIBUS_SESSION_ID` | — | An existing session id; used when the keyring has no `session-id` entry |
 | `TRANSKRIBUS_KEYRING_SERVICE` | `transkribus-mcp` | Keyring service name. Override to connect to several Transkribus accounts at once — run one server instance per account, each with its own service name |
+| `TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN` | — | An OAuth2 access token for TrpServer; while set, it replaces the session for every TrpServer request (see below) |
+
+### TrpServer OAuth2 access token (opt-in)
+
+TrpServer also accepts a READ-COOP OAuth2 access token; its OpenAPI marks
+`POST /auth/login` as deprecated. To use a token you already hold:
+
+```bash
+export TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN=your-access-token
+```
+
+While it is set, every TrpServer request sends `Authorization: Bearer <token>` to
+`https://transkribus.eu` and nothing else: no session cookie and no `/auth/login`. The
+keyring, `TRANSKRIBUS_USER`/`TRANSKRIBUS_PASSWORD` and `TRANSKRIBUS_SESSION_ID` are not used
+for TrpServer. A redirect to any other origin drops the header. When TrpServer rejects the token
+(invalid or expired), the tool fails with an error naming this variable; the server does not fall
+back to legacy login. The Processing API is not affected: it keeps using
+`TRANSKRIBUS_ACCESS_TOKEN` or the user name and password.
+
+Get a token as described in the vendor's [Authentication guide](https://docs.transkribus.org/start/auth)
+(password grant, client `processing-api-client`). **The server does not refresh it.** Such a
+token was valid for 5 minutes when measured (`expires_in: 300`, 2026-12-13); after that, tools
+fail until you restart the server with a new token. For a long-running setup, use a user name and
+password instead.
 
 ### Processing, Credits and Dataset API credentials
 
@@ -459,6 +483,7 @@ Without a keyring:
 - **Use the OS keyring** to keep your password out of config files and shell history entirely (see [Configuration](#configuration))
 - **Never commit your credentials** to version control
 - Session IDs expire — prefer a user name and password for long-running setups; a session id alone cannot be renewed after a 401
+- A `TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN` grants full access to your account until it expires; keep it out of shared config files and shell history like a password
 
 ## Disclaimer
 

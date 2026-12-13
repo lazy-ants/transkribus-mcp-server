@@ -1,0 +1,6 @@
+#104 live bearer check (read-only)
+password grant          status=200 expires_in=300 refresh_expires_in=14400 token_type=Bearer
+GET /auth/details                  status=200 set-cookie=absent body=object{clientId,email,firstname,ip,isActive,isAdmin,kcUserId,lastname,loginTime,sessionId,type,userAgent,userId,userName,userRoleList}
+GET /collections/list?nValues=1    status=200 set-cookie=absent body=array(1)
+GET /auth/details (tampered token) status=401 content-type=text/html;charset=utf-8
+VERDICT: TrpServer ACCEPTS a READCOOP Bearer token without a cookie.

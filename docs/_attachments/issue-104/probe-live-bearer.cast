@@ -1,0 +1,8 @@
+{"version":3,"term":{"cols":80,"rows":24},"timestamp":1797187219,"command":"node docs/_attachments/issue-104/probe-live-bearer.mjs","env":{"SHELL":"/bin/zsh"}}
+[0.046, "o", "#104 live bearer check (read-only)\r\n"]
+[0.173, "o", "password grant          status=200 expires_in=300 refresh_expires_in=14400 token_type=Bearer\r\n"]
+[0.190, "o", "GET /auth/details                  status=200 set-cookie=absent body=object{clientId,email,firstname,ip,isActive,isAdmin,kcUserId,lastname,loginTime,sessionId,type,userAgent,userId,userName,userRoleList}\r\n"]
+[0.065, "o", "GET /collections/list?nValues=1    status=200 set-cookie=absent body=array(1)\r\n"]
+[0.054, "o", "GET /auth/details (tampered token) status=401 content-type=text/html;charset=utf-8\r\n"]
+[0.000, "o", "VERDICT: TrpServer ACCEPTS a READCOOP Bearer token without a cookie.\r\n"]
+[0.007, "x", "0"]
