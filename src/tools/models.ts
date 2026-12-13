@@ -129,61 +129,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 5. GET /models/{modelId}/collections/list
-  server.registerTool(
-    'transkribus_model_list_collections_by_id',
-    {
-      title: 'List Model Collections by ID',
-      description: 'List collections associated with a model by its ID.',
-      inputSchema: z.object({
-        modelId: ModelIdSchema,
-        transcriptIds: z.boolean().optional().default(false).describe('Include transcript IDs'),
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { modelId, ...query } = params;
-      return transkribusRequest('GET', `/models/${modelId}/collections/list`, undefined, query);
-    })
-  );
-
-  // 6. POST /models/{modelId}/collections/{collId}
-  server.registerTool(
-    'transkribus_model_add_collection_by_id',
-    {
-      title: 'Add Collection to Model by ID',
-      description: 'Add a collection to a model by model ID and collection ID.',
-      inputSchema: z.object({
-        modelId: ModelIdSchema,
-        collId: CollIdSchema,
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { modelId, collId } = params;
-      return transkribusRequest('POST', `/models/${modelId}/collections/${collId}`);
-    })
-  );
-
-  // 7. DELETE /models/{modelId}/collections/{collId}
-  server.registerTool(
-    'transkribus_model_remove_collection_by_id',
-    {
-      title: 'Remove Collection from Model by ID',
-      description: 'Remove a collection from a model by model ID and collection ID.',
-      inputSchema: z.object({
-        modelId: ModelIdSchema,
-        collId: CollIdSchema,
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { modelId, collId } = params;
-      return transkribusRequest('DELETE', `/models/${modelId}/collections/${collId}`);
-    })
-  );
-
-  // 8. GET /models/{type}
+  // 5. GET /models/{type}
   server.registerTool(
     'transkribus_model_get_by_type',
     {
@@ -225,7 +171,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 9. GET /models/{type}/{id}
+  // 6. GET /models/{type}/{id}
   server.registerTool(
     'transkribus_model_get_details',
     {
@@ -243,7 +189,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 10. POST /models/{type}/{id}
+  // 7. POST /models/{type}/{id}
   server.registerTool(
     'transkribus_model_update_by_type',
     {
@@ -262,7 +208,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 11. DELETE /models/{type}/{id}
+  // 8. DELETE /models/{type}/{id}
   server.registerTool(
     'transkribus_model_delete_by_type',
     {
@@ -280,7 +226,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 12. GET /models/{type}/{id}/collections
+  // 9. GET /models/{type}/{id}/collections
   server.registerTool(
     'transkribus_model_list_collections',
     {
@@ -298,7 +244,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 13. GET /models/{type}/{id}/fieldParams
+  // 10. GET /models/{type}/{id}/fieldParams
   server.registerTool(
     'transkribus_model_get_field_params',
     {
@@ -316,7 +262,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 14. GET /models/{type}/{id}/trainData
+  // 11. GET /models/{type}/{id}/trainData
   server.registerTool(
     'transkribus_model_get_train_data',
     {
@@ -336,7 +282,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 15. GET /models/{type}/{id}/trainData/docs
+  // 12. GET /models/{type}/{id}/trainData/docs
   server.registerTool(
     'transkribus_model_get_train_data_docs',
     {
@@ -356,7 +302,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 16. GET /models/{type}/{id}/trainData/stats
+  // 13. GET /models/{type}/{id}/trainData/stats
   server.registerTool(
     'transkribus_model_get_train_data_stats',
     {
@@ -374,7 +320,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 17. GET /models/{type}/{id}/validationData
+  // 14. GET /models/{type}/{id}/validationData
   server.registerTool(
     'transkribus_model_get_validation_data',
     {
@@ -394,7 +340,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 18. GET /models/{type}/{id}/validationData/docs
+  // 15. GET /models/{type}/{id}/validationData/docs
   server.registerTool(
     'transkribus_model_get_validation_data_docs',
     {
@@ -414,7 +360,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 19. GET /models/{type}/{id}/validationData/stats
+  // 16. GET /models/{type}/{id}/validationData/stats
   server.registerTool(
     'transkribus_model_get_validation_data_stats',
     {
@@ -432,7 +378,7 @@ export function registerModelTools(server: McpServer): void {
     })
   );
 
-  // 20. POST /models/{type}/{modelId}/collections
+  // 17. POST /models/{type}/{modelId}/collections
   server.registerTool(
     'transkribus_model_add_collection',
     {
@@ -447,11 +393,12 @@ export function registerModelTools(server: McpServer): void {
     },
     handleToolRequest(async (params) => {
       const { type, modelId, collId } = params;
-      return transkribusRequest('POST', `/models/${pathSeg(type)}/${modelId}/collections`, { collId });
+      // The body is a TrpCollection, whose collection field is colId (not collId).
+      return transkribusRequest('POST', `/models/${pathSeg(type)}/${modelId}/collections`, { colId: collId });
     })
   );
 
-  // 21. DELETE /models/{type}/{modelId}/collections/{collId}
+  // 18. DELETE /models/{type}/{modelId}/collections/{collId}
   server.registerTool(
     'transkribus_model_remove_collection',
     {

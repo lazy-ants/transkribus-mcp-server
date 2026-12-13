@@ -1,0 +1,12 @@
+$ node docs/_attachments/issue-116/probe-p2pala-routes.mjs
+#116 read-only probe — GET only
+
+1. Legacy model list, P2PaLA family
+[transkribus-mcp] Authenticated successfully
+   GET /models/list?type=P2PaLA&all=false                    0 models
+   GET /models/list?type=P2PaLA&all=true                     error: Transkribus API error 403: Only admins can list all available models!
+   GET /models/list?type=p2pala&all=false                    error: Transkribus API error 400: Invalid type: p2pala
+   GET /models/list?type=p2pala&all=true                     error: Transkribus API error 403: Only admins can list all available models!
+
+VERDICT: no P2PaLA model is visible to this account.
+exit: 0

@@ -1,0 +1,13 @@
+{"version":3,"term":{"cols":80,"rows":24},"timestamp":1797185777,"command":"bash <scratch>/probe-driver.sh","env":{"SHELL":"/bin/zsh"}}
+[0.008, "o", "$ node docs/_attachments/issue-116/probe-p2pala-routes.mjs\r\n"]
+[0.098, "o", "#116 read-only probe — GET only\r\n"]
+[0.000, "o", "\r\n"]
+[0.000, "o", "1. Legacy model list, P2PaLA family\r\n"]
+[0.259, "o", "[transkribus-mcp] Authenticated successfully\r\n"]
+[0.051, "o", "   GET /models/list?type=P2PaLA&all=false                    0 models\r\n"]
+[0.032, "o", "   GET /models/list?type=P2PaLA&all=true                     error: Transkribus API error 403: Only admins can list all available models!\r\n"]
+[0.029, "o", "   GET /models/list?type=p2pala&all=false                    error: Transkribus API error 400: Invalid type: p2pala\r\n"]
+[0.030, "o", "   GET /models/list?type=p2pala&all=true                     error: Transkribus API error 403: Only admins can list all available models!\r\n\r\n"]
+[0.000, "o", "VERDICT: no P2PaLA model is visible to this account.\r\n"]
+[0.002, "o", "exit: 0\r\n"]
+[0.000, "x", "0"]
