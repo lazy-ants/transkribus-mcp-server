@@ -210,8 +210,8 @@ for TrpServer. A redirect to any other origin drops the header. When TrpServer r
 (invalid or expired), the tool fails with an error naming this variable; the server does not fall
 back to legacy login. The value is trimmed; an empty or whitespace-only value counts as unset,
 and a value containing spaces or characters outside printable ASCII is refused before any request. The
-Processing and Credits APIs are not affected: they keep using `TRANSKRIBUS_ACCESS_TOKEN` or the
-user name and password.
+Processing, Credits and Dataset APIs are not affected: they keep using `TRANSKRIBUS_ACCESS_TOKEN`
+or the user name and password.
 
 Get a token as described in the vendor's [Authentication guide](https://docs.transkribus.org/start/auth)
 (password grant, client `processing-api-client`). **The server does not refresh it.** Such a

@@ -20,7 +20,7 @@ const KEYRING_ACCOUNT_SESSION = 'session-id';
 /** Opt-in OAuth2 access token for TrpServer (#104), or null when unset. Read on
  *  every use, trimmed; empty or whitespace-only counts as unset. Environment only,
  *  and deliberately a TrpServer-scoped name: TRANSKRIBUS_ACCESS_TOKEN belongs to
- *  the Processing and Credits clients (metagrapho.ts), and reusing it would send
+ *  the Processing, Credits and Dataset clients (metagrapho.ts), and reusing it would send
  *  one token to several services. While set it replaces the session entirely —
  *  see ensureSession, the request interceptor and the 401 handler. */
 function trpServerAccessToken(): string | null {
