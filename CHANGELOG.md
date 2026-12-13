@@ -20,13 +20,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   including `source`. The bearer goes only to that host, and no other Credits route is
   called. The legacy `transkribus_credit_get_costs` is unchanged. The tool is in the
   full server and the admin split (#107).
+- Dataset discovery: `transkribus_dataset_list`, `transkribus_dataset_list_versions` and
+  `transkribus_dataset_get_splits` read `GET /v1/datasets`, `GET /v1/datasets/{id}/versions`
+  and `GET /v1/datasets/{id}/versions/{vid}/splits` on the Dataset API
+  (`https://api-dataset.transkribus.org`), with the same OIDC bearer as the Processing
+  tools. The bearer goes only to that host, and the vendor response is returned unchanged.
+  Positive int32 dataset and version IDs feed the `datasetId` / `datasetVersionId`
+  filters of `transkribus_model_get_by_type`. The tools are in the full server and the
+  models split (#105).
 
 ### Changed
 
 - OIDC token errors read "Transkribus OIDC authentication failed" and "Transkribus OIDC
   token refresh failed" instead of naming the Processing API, and the missing-credentials
-  error says the account is required "for the Transkribus Processing and Credits APIs",
-  because the Credits API uses the same token (#107).
+  error says the account is required "for the Transkribus Processing, Credits and Dataset
+  APIs", because the Credits and Dataset APIs use the same token (#107, #105).
 
 ### Deprecated
 

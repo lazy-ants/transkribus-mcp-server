@@ -13,7 +13,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 export const REFERENCE_MD: string = [
   '# Transkribus MCP — API Reference',
   '',
-  '**API scope:** This server covers three separate Transkribus APIs:',
+  '**API scope:** This server covers four separate Transkribus APIs:',
   '',
   '- The legacy TrpServer REST API (base `https://transkribus.eu/TrpServer/rest`),',
   '  session-based, covering collections, documents, models, and recognition.',
@@ -25,6 +25,9 @@ export const REFERENCE_MD: string = [
   '- The Credits API at `https://api-credit.transkribus.org`, with the same OIDC bearer:',
   '  one read-only tool previews how a job would draw credits from the team, scholar',
   '  and top-up pools (GET /costs). The response is returned unchanged.',
+  '- The Dataset API at `https://api-dataset.transkribus.org`, with the same OIDC bearer:',
+  '  three read-only `transkribus_dataset_*` tools list datasets, their versions and a',
+  '  version\'s split statistics. Responses are returned unchanged.',
   '',
   'v1 remains the default; production v2 availability has not been confirmed.',
   'Both backends require `config.textRecognition.htrId` for text recognition.',
@@ -37,9 +40,9 @@ export const REFERENCE_MD: string = [
   '- Processing API: the SAME `TRANSKRIBUS_USER` + `TRANSKRIBUS_PASSWORD` are',
   '  exchanged for an OIDC bearer token (READCOOP SSO password grant, client',
   '  `processing-api-client`), refreshed automatically. `TRANSKRIBUS_ACCESS_TOKEN`',
-  '  supplies a token directly and skips the exchange. The Credits cost preview uses',
-  '  the same token. These OIDC credentials come from the environment only, not the',
-  '  OS keyring.',
+  '  supplies a token directly and skips the exchange. The Credits cost preview and the',
+  '  Dataset tools use the same token. These OIDC credentials come from the environment',
+  '  only, not the OS keyring.',
   '',
   '## Domains and key endpoints',
   '',
@@ -54,6 +57,9 @@ export const REFERENCE_MD: string = [
   '- Jobs and actions: `/jobs` — poll job status and manage actions.',
   '- Users, crowdsourcing, and eLearning.',
   '- Admin, credits, uploads, labels, files, system, and root.',
+  '- Datasets: pass IDs to the dataset tools exactly as returned. The model filters',
+  '  `datasetId` / `datasetVersionId` of `transkribus_model_get_by_type` take only positive',
+  '  int32 IDs; a non-numeric dataset ID such as `model_12` cannot be passed to them.',
   '- Processing: submit a single image, get its status, and fetch PAGE or ALTO XML.',
   '  v2 also exposes longpoll and ZIP results (base64 with filename and MIME type,',
   '  up to 20 MiB). Numeric IDs work on both; v2 also accepts UUIDs.',
@@ -88,8 +94,8 @@ export const REFERENCE_MD: string = [
   '  numeric ID schemas coerce them.',
   '- Responses are JSON; object results also surface as `structuredContent`.',
   '',
-  'See the README for the full tool list: 301 tools by default, 303 with v2,',
-  'across 23 domains and 9 entry points.',
+  'See the README for the full tool list: 304 tools by default, 306 with v2,',
+  'across 24 domains and 9 entry points.',
   '',
 ].join('\n');
 
@@ -109,7 +115,7 @@ export function registerReferenceResource(server: McpServer): void {
     {
       title: 'Transkribus API Reference',
       description:
-        'Quick reference for Transkribus REST, Processing and Credits APIs, including optional v2 beta selection.',
+        'Quick reference for Transkribus REST, Processing, Credits and Dataset APIs, including optional v2 beta selection.',
       mimeType: 'text/markdown',
     },
     (uri) => ({
