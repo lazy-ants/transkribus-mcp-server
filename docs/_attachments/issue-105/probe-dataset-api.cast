@@ -1,0 +1,5 @@
+{"version":3,"term":{"cols":80,"rows":24},"timestamp":1797189428,"command":"node docs/_attachments/issue-105/probe-dataset-api.mjs","env":{"SHELL":"/bin/zsh"}}
+[0.044, "o", "#105 live Dataset API check (read-only)\r\n"]
+[0.404, "o", "GET /v1/datasets (no token)              status=503\r\n"]
+[0.000, "o", "VERDICT: Dataset host unavailable (503) — live check not possible\r\n"]
+[0.002, "x", "4"]

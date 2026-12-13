@@ -1,0 +1,4 @@
+#105 live Dataset API check (read-only)
+GET /v1/datasets (no token)              status=503
+VERDICT: Dataset host unavailable (503) — live check not possible
+(exit 4; recorded 2026-12-13, see probe-dataset-api.cast)
