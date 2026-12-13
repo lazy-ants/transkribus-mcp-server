@@ -107,7 +107,8 @@ class ProcessingTimeout extends Error {
 // ---------------------------------------------------------------------------
 
 /**
- * Build the error for a failed Metagrapho call.
+ * Build the error for a failed call to an OIDC-bearer service in this module
+ * (Processing or Credits).
  *
  * FIXED STRINGS AND A NUMERIC STATUS ONLY — never the response body, the status
  * text, a header, or the AxiosError as `cause`.
@@ -427,8 +428,9 @@ function getClient(): AxiosInstance {
   return clientInstance;
 }
 
-/** The single request path, so every failure leaves through metagraphoError
- *  with the same context and no upstream detail can escape by another route. */
+/** The single Processing API request path, so every Processing failure leaves
+ *  through metagraphoError with the same context and no upstream detail can
+ *  escape by another route. */
 async function requestResponse<T>(
   config: AxiosRequestConfig,
   longpoll = false,

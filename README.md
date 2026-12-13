@@ -213,11 +213,11 @@ export TRANSKRIBUS_PROCESSING_CLIENT_ID=custom-client   # non-default OIDC clien
 `transkribus_credit_preview_costs` calls `GET /costs` on the Credits API and returns the
 vendor's breakdown across the team, scholar and top-up pools unchanged. Pass
 `nrOfPages`, `modelType`, `provider` and `docType` (`0` or `1`); the Credits API
-documents no value list for `modelType` and `provider`. Both `colId` and `modelId` can
-enable the collection-aware legacy pricing; `source` in the response, when present, says
-which path answered (`legacy`, `local` or `local-fallback`). `credits` restricts the pool to `USER_ONLY` or
-`COLLECTION_ONLY`; leave it out for the upstream default. The preview spends no credits,
-and the server calls no other Credits API route.
+documents no value list for `modelType` and `provider`. Passing both `colId` and
+`modelId` can enable the collection-aware legacy pricing; `source` in the response, when
+present, says which path answered (`legacy`, `local` or `local-fallback`). `credits`
+restricts the pool to `USER_ONLY` or `COLLECTION_ONLY`; leave it out for the upstream
+default. The preview spends no credits, and the server calls no other Credits API route.
 
 ### Optional Processing v2 beta
 

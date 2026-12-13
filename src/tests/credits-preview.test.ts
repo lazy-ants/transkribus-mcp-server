@@ -261,9 +261,9 @@ describe('cost preview errors', () => {
     expect(result.structuredContent).toStrictEqual({ topup: 2 });
     const requests = creditRequests();
     expect(requests.map((config) => headers(config).Authorization)).toEqual(['Bearer access-1', 'Bearer access-2']);
-    expect(requests.map((config) => uri(config).href)).toEqual([uri(requests[0]).href, uri(requests[0]).href]);
+    expect(uri(requests[1]).href).toBe(uri(requests[0]).href);
     expect(uri(requests[0]).searchParams.get('credits')).toBe('USER_ONLY');
-    expect(requests.every((config) => config.maxRedirects === 0)).toBe(true);
+    expect(requests.map((config) => config.maxRedirects)).toEqual([0, 0]);
   });
 
   it('gives up after a second 401 with a fixed message', async () => {

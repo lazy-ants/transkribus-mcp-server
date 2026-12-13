@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { transkribusRequest } from '../services/transkribus.js';
-import { creditsCostPreview, type CostPreviewQuery } from '../services/metagrapho.js';
+import { creditsCostPreview } from '../services/metagrapho.js';
 import { handleToolRequest } from '../helpers.js';
 import {
   CollIdSchema,
@@ -213,8 +213,7 @@ export function registerCreditTools(server: McpServer): void {
     })
   );
 
-  // 13. GET /costs on the Credits API — a separate service with OIDC bearer auth,
-  // not TrpServer. Read-only; the vendor breakdown is returned unchanged.
+  // 13. GET /costs on the Credits API (OIDC bearer), not TrpServer.
   server.registerTool(
     'transkribus_credit_preview_costs',
     {
@@ -240,6 +239,6 @@ export function registerCreditTools(server: McpServer): void {
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    handleToolRequest(async (params: CostPreviewQuery) => creditsCostPreview(params))
+    handleToolRequest(async (params) => creditsCostPreview(params))
   );
 }
