@@ -12,17 +12,14 @@ import {
   paginationNValues,
   PathSegmentSchema,
   pathSeg,
+  queryList,
+  wrapScalar,
 } from '../schemas/common.js';
 
-// GET /models/{type} declares its list filters as OpenAPI query arrays, sent as
-// repeated keys (`isoLanguages=de&isoLanguages=en`). These fields took a single
-// value before, so a bare scalar is still accepted and wrapped into a
-// one-element array; tools/list advertises only the array form.
-const wrapScalar = (v: unknown) => (v === undefined || Array.isArray(v) ? v : [v]);
+// GET /models/{type} declares its list filters as OpenAPI query arrays.
+const stringList = () => queryList(z.string());
 
-const stringList = () => z.preprocess(wrapScalar, z.array(z.string()));
-
-const intList = () => z.preprocess(wrapScalar, z.array(intCoerce(z.number().int())));
+const intList = () => queryList(intCoerce(z.number().int()));
 
 // releaseLevel used to be an integer and is now a string array, so an old
 // integer is sent as its string form — the wire value stays `releaseLevel=1`.
