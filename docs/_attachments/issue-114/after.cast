@@ -1,0 +1,10 @@
+{"version":3,"term":{"cols":80,"rows":24},"timestamp":1797185619,"command":"node docs/_attachments/issue-114/live-probe.mjs","env":{"SHELL":"/bin/zsh"}}
+[0.244, "o", "tools/list: 303 tools\r\n  transkribus_model_list: NOT registered\r\n"]
+[0.000, "o", "  transkribus_recog_list_models: NOT registered\r\n  transkribus_model_get_by_type: registered\r\nSKIP transkribus_model_list {}: not registered\r\nSKIP transkribus_model_list {\"type\":\"text\"}: not registered\r\nSKIP transkribus_model_list {\"type\":\"layout\"}: not registered\r\nSKIP transkribus_model_list {\"type\":\"smartextract\"}: not registered\r\nSKIP transkribus_model_list {\"type\":\"classifier\"}: not registered\r\n"]
+[0.000, "o", "SKIP transkribus_model_list {\"type\":\"all\"}: not registered\r\n"]
+[0.000, "o", "SKIP transkribus_model_list {\"type\":\"TEXT\"}: not registered\r\nSKIP transkribus_model_list {\"type\":\"htr\"}: not registered\r\nSKIP transkribus_model_list {\"type\":\"HTR\"}: not registered\r\n"]
+[0.000, "o", "SKIP transkribus_model_list {\"type\":\"pylaia\"}: not registered\r\nSKIP transkribus_model_list {\"type\":\"PyLaia\"}: not registered\r\nSKIP transkribus_model_list {\"type\":\"ocr\"}: not registered\r\nSKIP transkribus_model_list {\"type\":\"la\"}: not registered\r\n"]
+[0.000, "o", "SKIP transkribus_model_list {\"type\":\"baseline\"}: not registered\r\n"]
+[0.000, "o", "SKIP transkribus_model_list {\"all\":true}: not registered\r\nSKIP transkribus_recog_list_models {}: not registered\r\n"]
+[0.563, "o", "OK    transkribus_model_get_by_type {\"type\":\"text\",\"nValues\":1}: 1 item(s) returned, total=491\r\n"]
+[0.015, "x", "0"]

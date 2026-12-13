@@ -21,6 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `transkribus_model_list_collections`, `transkribus_model_add_collection` and
   `transkribus_model_remove_collection` instead; they take the model family as
   `type`. Removing tools is a breaking change, so the next release is a major (#116).
+- `transkribus_model_list` and `transkribus_recog_list_models`: no call to either
+  could succeed. `GET /models/list` rejects every model type with 400 `Invalid
+  type` and answers `all=true` with 403 for non-admin accounts; `GET
+  /recognition/list` is deprecated and answers 404. Use
+  `transkribus_model_get_by_type` (`GET /models/{type}`, for example
+  `type=text`) instead; it takes the same `collId`, `userid`, `filter`,
+  `releaseLevel` and `prov` filters (#114).
 
 ### Fixed
 

@@ -42,7 +42,7 @@ describe('reference resource — module content', () => {
     expect(REFERENCE_MD).toContain('TRANSKRIBUS_PROCESSING_BACKEND=v2');
     expect(REFERENCE_MD).toContain('https://api-staging.transkribus.org/v2');
     expect(REFERENCE_MD).toContain('24 hours after completion');
-    expect(REFERENCE_MD).toContain('302 tools by default, 304 with v2');
+    expect(REFERENCE_MD).toContain('300 tools by default, 302 with v2');
     expect(REFERENCE_MD).not.toContain('out of scope');
   });
 
