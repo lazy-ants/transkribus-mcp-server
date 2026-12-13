@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `transkribus_doc_list_pages` returns the document's pages: it sends
+  `GET /collections/{collId}/{id}/pages` with its `index`, `nValues`, `sortColumn` and
+  `sortDirection`. Before, it sent `GET /collections/{collId}/{id}/list`, the deprecated
+  metadata alias, which returns the document metadata and ignores pagination (#115).
+
 ## [4.2.0] — 2026-11-13
 
 All three changes follow the live TrpServer OpenAPI 4.69.0. 305 tools by default,
