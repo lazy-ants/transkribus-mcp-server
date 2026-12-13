@@ -10,6 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `transkribus_credit_preview_costs` previews how a job would draw credits from the
+  team, scholar and top-up pools: `GET /costs` on the Credits API
+  (`https://api-credit.transkribus.org`), with the same OIDC bearer as the Processing
+  tools. It forwards `nrOfPages`, `modelType`, `provider`, `docType` and the optional
+  `colId`, `modelId` and `credits`, and returns the vendor response unchanged,
+  including `source`. The bearer goes only to that host, and no other Credits route is
+  called. The legacy `transkribus_credit_get_costs` is unchanged. The tool is in the
+  full server and the admin split (#107).
+
+### Changed
+
+- OIDC token errors read "Transkribus OIDC authentication failed" and "Transkribus OIDC
+  token refresh failed" instead of naming the Processing API, and the missing-credentials
+  error says the account is required "for the Transkribus Processing and Credits APIs",
+  because the Credits API uses the same token (#107).
+
 ### Removed
 
 - `transkribus_model_list_collections_by_id`, `transkribus_model_add_collection_by_id`

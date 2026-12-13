@@ -37,7 +37,7 @@
         },
         {
           "name": "TRANSKRIBUS_ACCESS_TOKEN",
-          "description": "OIDC bearer token for the Processing API; an alternative to account credentials.",
+          "description": "OIDC bearer token for the Processing and Credits APIs; an alternative to account credentials.",
           "isRequired": false,
           "isSecret": true
         },
