@@ -264,6 +264,10 @@ describe('TrpServer bearer token (#104)', () => {
     setAdapter(async (config) => {
       seen.push(capture(config));
       if (seen.length === 1) throw httpError(config, 429, '', { 'retry-after': '0' });
+      // The 401 handler must decide from the header the request carried, not
+      // from the environment: clearing the variable here would send a check that
+      // reads the environment down the legacy re-login path.
+      vi.stubEnv('TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN', undefined);
       throw httpError(config, 401, TOMCAT_401);
     });
 

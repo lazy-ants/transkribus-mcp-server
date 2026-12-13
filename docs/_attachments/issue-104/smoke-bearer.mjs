@@ -30,6 +30,9 @@ const { access_token: token, expires_in } = await grant.json();
 console.log('password grant: status', grant.status, '| expires_in', expires_in, '| token received', typeof token === 'string');
 if (typeof token !== 'string') process.exit(3);
 
+const EXPECTED_401 = 'Error: Transkribus answered HTTP 401 to a request sent with TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN';
+let failures = 0;
+
 async function withServer(accessToken, fn) {
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -48,12 +51,13 @@ async function withServer(accessToken, fn) {
     return await fn(client);
   } finally {
     await client.close();
-    console.log('  server stderr contains the token:', stderr.includes(accessToken));
+    const leaked = stderr.includes(accessToken) || stderr.includes(token);
+    console.log('  server stderr contains a token:', leaked);
+    if (leaked) failures++;
   }
 }
 
 const text = (result) => result.content?.map((c) => c.text ?? '').join('') ?? '';
-let failures = 0;
 
 console.log('');
 console.log('A. valid token, no other credentials in the server environment');
@@ -73,10 +77,14 @@ const tampered = token.slice(0, -4) + (token.endsWith('AAAA') ? 'BBBB' : 'AAAA')
 await withServer(tampered, async (client) => {
   const details = await client.callTool({ name: 'transkribus_auth_get_details', arguments: {} });
   const message = text(details);
+  const leaked = message.includes(tampered) || message.includes(token);
+  const expected = Boolean(details.isError) && message.startsWith(EXPECTED_401);
   console.log('  transkribus_auth_get_details   isError', Boolean(details.isError));
-  console.log('  error text:', message);
-  console.log('  error text contains the token:', message.includes(tampered) || message.includes(token));
-  if (!details.isError || message.includes(tampered)) failures++;
+  console.log('  error text contains a token:', leaked);
+  console.log('  error is the fixed HTTP 401 message:', expected);
+  // Printed only once it is known to carry no token.
+  if (!leaked) console.log('  error text:', message);
+  if (leaked || !expected) failures++;
 });
 
 console.log('');

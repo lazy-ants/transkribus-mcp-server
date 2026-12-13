@@ -33,10 +33,11 @@ const TOKEN_REJECTED_MESSAGE =
   'Transkribus answered HTTP 401 to a request sent with TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN: the token is ' +
   'likely invalid or expired. Set a fresh token; legacy login is not attempted while it is set.';
 
-// Printable ASCII without spaces — every RFC 6750 token fits. axios strips
-// control characters from header values, so a token outside this set would go
-// out altered: the 401 check and the redaction layer would then be looking for
-// a value that was never sent.
+// Conservative acceptance rule: printable ASCII without spaces (the value is
+// trimmed first) — every RFC 6750 token fits. axios strips control characters
+// from header values, so such a token would go out altered and the 401 check
+// and the redaction layer would look for a value that was never sent; spaces
+// and non-ASCII are refused too, as no access token contains them.
 const SENDABLE_TOKEN_RE = /^[\x21-\x7E]+$/;
 
 // A locked or unresponsive credential store must not stall the MCP stdio
