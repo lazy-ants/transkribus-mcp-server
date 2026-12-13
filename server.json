@@ -20,12 +20,12 @@
       "environmentVariables": [
         {
           "name": "TRANSKRIBUS_USER",
-          "description": "Account email; use with TRANSKRIBUS_PASSWORD when credentials are absent from the OS keyring.",
+          "description": "Account email; use with TRANSKRIBUS_PASSWORD when credentials are absent from the OS keyring, and always for the Processing and Credits APIs.",
           "isRequired": false
         },
         {
           "name": "TRANSKRIBUS_PASSWORD",
-          "description": "Account password; use with TRANSKRIBUS_USER when credentials are absent from the OS keyring.",
+          "description": "Account password; use with TRANSKRIBUS_USER when credentials are absent from the OS keyring, and always for the Processing and Credits APIs.",
           "isRequired": false,
           "isSecret": true
         },

@@ -194,11 +194,12 @@ export TRANSKRIBUS_SESSION_ID=your-session-id
 ### Processing and Credits API credentials
 
 The `transkribus_processing_*` tools and `transkribus_credit_preview_costs` talk to
-services with a different auth scheme, but they need **no extra configuration**: the same
-`TRANSKRIBUS_USER` + `TRANSKRIBUS_PASSWORD` are exchanged for an OIDC bearer token
-(READCOOP SSO password grant, client `processing-api-client`) and refreshed
-automatically. `TRANSKRIBUS_SESSION_ID` does not apply to them. These tools read the
-account from the environment variables only, not from the OS keyring.
+services with a different auth scheme. They exchange `TRANSKRIBUS_USER` +
+`TRANSKRIBUS_PASSWORD` for an OIDC bearer token (READCOOP SSO password grant, client
+`processing-api-client`) and refresh it automatically. `TRANSKRIBUS_SESSION_ID` does not
+apply to them. They read the account from the environment variables only, never from the
+OS keyring: if your credentials are in the keyring, also set `TRANSKRIBUS_USER` and
+`TRANSKRIBUS_PASSWORD` (or `TRANSKRIBUS_ACCESS_TOKEN`) in the server's `env` to use them.
 
 Two optional overrides:
 
@@ -211,9 +212,10 @@ export TRANSKRIBUS_PROCESSING_CLIENT_ID=custom-client   # non-default OIDC clien
 
 `transkribus_credit_preview_costs` calls `GET /costs` on the Credits API and returns the
 vendor's breakdown across the team, scholar and top-up pools unchanged. Pass
-`nrOfPages`, `modelType`, `provider` and `docType` (`0` or `1`). With both `colId` and
-`modelId`, the API answers from the collection-aware legacy pricing; the `source` field in
-the response says which path answered. `credits` restricts the pool to `USER_ONLY` or
+`nrOfPages`, `modelType`, `provider` and `docType` (`0` or `1`); the Credits API
+documents no value list for `modelType` and `provider`. Both `colId` and `modelId` can
+enable the collection-aware legacy pricing; `source` in the response, when present, says
+which path answered (`legacy`, `local` or `local-fallback`). `credits` restricts the pool to `USER_ONLY` or
 `COLLECTION_ONLY`; leave it out for the upstream default. The preview spends no credits,
 and the server calls no other Credits API route.
 

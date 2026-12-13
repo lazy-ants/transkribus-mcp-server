@@ -284,6 +284,8 @@ describe('cost preview errors', () => {
     expect(result.isError).not.toBe(true);
     expect(seen).toHaveLength(2);
     expect(uri(seen[1]).href).toBe(uri(seen[0]).href);
+    expect(seen.map((config) => config.maxRedirects)).toEqual([0, 0]);
+    expect(seen.map((config) => headers(config).Authorization)).toEqual(['Bearer test-bearer', 'Bearer test-bearer']);
   });
 
   it.each([403, 500])('reports HTTP %i without upstream detail or the bearer', async (status) => {
