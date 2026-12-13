@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0] — 2026-12-13
+
+Breaking: five tools that could not do their job are removed (see Removed). Everything else
+is additive or a fix: a Credits API cost preview, Dataset API discovery, and opt-in OAuth2
+bearer authentication for TrpServer. 304 tools by default, 306 with Processing v2.
+
 ### Added
 
 - `transkribus_credit_preview_costs` previews how a job would draw credits from the
@@ -62,7 +68,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with 400 `Invalid type: null`. A normal test account lists no P2PaLA models. Use
   `transkribus_model_list_collections`, `transkribus_model_add_collection` and
   `transkribus_model_remove_collection` instead; they take the model family as
-  `type`. Removing tools is a breaking change, so the next release is a major (#116).
+  `type`. Removing tools is a breaking change, hence the major version (#116).
 - `transkribus_model_list` and `transkribus_recog_list_models`: no call to either
   could succeed. `GET /models/list` rejects every model type with 400 `Invalid
   type` and answers `all=true` with 403 for non-admin accounts; `GET
@@ -85,6 +91,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   single strings, so a call with several collection IDs or roles was rejected before any
   request. A single role, or a single ID as a number or numeric string, is still accepted
   (#106).
+
+### Security
+
+- `cross-spawn` 7.1.2 clears three Windows command and argument injection advisories
+  (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) in the production
+  dependency tree (#117).
 
 ## [4.2.0] — 2026-11-13
 
@@ -629,6 +641,7 @@ identical to 3.0.0.
 - Initial release under MIT (`io.github.lazyants/transkribus` MCP Registry
   descriptor only; npm package version was `1.0.0`).
 
+[5.0.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v5.0.0
 [4.2.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v4.2.0
 [4.1.1]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v4.1.1
 [4.1.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v4.1.0

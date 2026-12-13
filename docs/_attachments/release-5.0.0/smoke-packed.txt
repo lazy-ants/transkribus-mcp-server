@@ -1,0 +1,26 @@
+== build 5.0.0
+== pack
+lazyants-transkribus-mcp-server-5.0.0.tgz
+== install tarball into a clean project
+installed: 5.0.0
+sdk: 1.32.2  zod: 4.6.7  axios: 1.22.0
+== tools/list over stdio
+MCP server running on stdio (v5.0.0)
+server: transkribus-mcp-server 5.0.0
+tools: 304
+tools with required[]: 241, required params: 431
+RESULT: PASS
+== changed tools over stdio, against a local capturing proxy
+PASS tools/list: 304 tools; removed still listed: []; new missing: []
+PASS retiring notice (#103): transkribus_recog_run_trhtr=true, transkribus_pylaia_recognize=true
+PASS doc_list_pages (#115): GET https://transkribus.eu/TrpServer/rest/collections/1/2/pages?index=0&nValues=10
+PASS coll_list (#106): GET https://transkribus.eu/TrpServer/rest/collections?role=Owner&role=Editor&index=0&nValues=0&collId=12&collId=34
+PASS model_add_collection (#116): POST https://transkribus.eu/TrpServer/rest/models/text/5/collections body={"colId":7}
+PASS credit_preview_costs (#107): GET https://api-credit.transkribus.org/costs?nrOfPages=12&modelType=text&provider=transkribus&docType=0 bearer=true cookie=false
+PASS dataset_list (#105): GET https://api-dataset.transkribus.org/v1/datasets bearer=true cookie=false
+PASS credentials stay on their hosts: OIDC bearer on transkribus.eu: 0; cookie on Credits/Dataset: 0
+PASS TrpServer bearer (#104): GET https://transkribus.eu/TrpServer/rest/collections?index=0&nValues=0&collId=12 bearer=true cookie=false logins=0
+PASS TrpServer bearer 401 (#104): isError=true requests=1 logins=0 token in error=false
+PASS no credential in stderr, no login in bearer mode: stderr credential=false logins=0
+PASS only Transkribus hosts contacted: refused CONNECTs: []
+RESULT: PASS
