@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and `GET /v1/datasets/{id}/versions/{vid}/splits` on the Dataset API
   (`https://api-dataset.transkribus.org`), with the same OIDC bearer as the Processing
   tools. The bearer goes only to that host, and the vendor response is returned unchanged.
-  Positive numeric dataset and version IDs feed the `datasetId` / `datasetVersionId`
+  Positive int32 dataset and version IDs feed the `datasetId` / `datasetVersionId`
   filters of `transkribus_model_get_by_type`. The tools are in the full server and the
   models split (#105).
 
