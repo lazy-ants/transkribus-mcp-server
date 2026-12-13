@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Positive int32 dataset and version IDs feed the `datasetId` / `datasetVersionId`
   filters of `transkribus_model_get_by_type`. The tools are in the full server and the
   models split (#105).
+- Opt-in OAuth2 bearer authentication for the legacy TrpServer REST API. Set
+  `TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN` to a READ-COOP access token, and every TrpServer request
+  sends `Authorization: Bearer` to `https://transkribus.eu` instead of a session cookie, with no
+  `/auth/login`. A rejected token (invalid or expired) returns an error naming the variable and
+  never falls back to legacy login; a token echoed in an error response is redacted. The server
+  does not refresh the token. Defaults, legacy login and the Processing, Credits and Dataset
+  APIs (`TRANSKRIBUS_ACCESS_TOKEN`) are unchanged (#104).
 
 ### Changed
 

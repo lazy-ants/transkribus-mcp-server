@@ -17,6 +17,30 @@ const KEYRING_ACCOUNT_USER = 'user';
 const KEYRING_ACCOUNT_PASSWORD = 'password';
 const KEYRING_ACCOUNT_SESSION = 'session-id';
 
+/** Opt-in OAuth2 access token for TrpServer (#104), or null when unset. Read on
+ *  every use, trimmed; empty or whitespace-only counts as unset. Environment only,
+ *  and deliberately a TrpServer-scoped name: TRANSKRIBUS_ACCESS_TOKEN belongs to
+ *  the Processing, Credits and Dataset clients (metagrapho.ts), and reusing it would send
+ *  one token to several services. While set it replaces the session entirely —
+ *  see ensureSession, the request interceptor and the 401 handler. */
+function trpServerAccessToken(): string | null {
+  return process.env.TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN?.trim() || null;
+}
+
+// "Likely": the 401 may also come from a redirect target that never received
+// the token, because axios drops it on a cross-origin hop.
+const TOKEN_REJECTED_MESSAGE =
+  'Transkribus answered HTTP 401 to a request sent with TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN: the token is ' +
+  'likely invalid or expired. Set a fresh token; legacy login is not attempted while it is set.';
+
+// Conservative acceptance rule: printable ASCII without spaces (the value is
+// trimmed first) — every RFC 6750 token fits. axios strips control characters
+// from header values, so a token containing them would go out altered: value
+// redaction would miss the form actually sent, and a control-only value would
+// leave a bare "Bearer" that sentWithBearer does not recognise. Spaces and
+// non-ASCII are refused too, as no access token contains them.
+const SENDABLE_TOKEN_RE = /^[\x21-\x7E]+$/;
+
 // A locked or unresponsive credential store must not stall the MCP stdio
 // handshake — that is the worst failure shape here, because the client sees
 // only a server that never answers. Two independent bounds are used, and the
@@ -68,6 +92,7 @@ export function selectCredentials({ keyring, env }: CredentialSources): Resolved
       `  • OS keyring: service "${KEYRING_SERVICE_DEFAULT}" (override with TRANSKRIBUS_KEYRING_SERVICE), ` +
         `accounts "${KEYRING_ACCOUNT_USER}" + "${KEYRING_ACCOUNT_PASSWORD}", or "${KEYRING_ACCOUNT_SESSION}"`,
       '  • Environment variables: TRANSKRIBUS_USER + TRANSKRIBUS_PASSWORD, or TRANSKRIBUS_SESSION_ID',
+      '  • OAuth2 access token: TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN',
     ].join('\n')
   );
 }
@@ -254,6 +279,15 @@ function sessionFromRequestConfig(config: { headers?: unknown }): string | null 
   return match ? match[1] : null;
 }
 
+/** Whether the given request was sent with a Bearer token (#104). */
+function sentWithBearer(config: { headers?: unknown }): boolean {
+  const headers = config.headers;
+  if (!headers || typeof headers !== 'object') return false;
+  const h = headers as Record<string, unknown>;
+  const value = h.Authorization ?? h.authorization;
+  return typeof value === 'string' && value.startsWith('Bearer ');
+}
+
 /** #39: de-duplicate concurrent logins. Both entry points below can be reached
  *  by several callers at once — N cold-start tool calls all find `sessionId`
  *  null, and N in-flight requests can all take a 401 — and each one used to
@@ -409,9 +443,13 @@ function attachRateLimitInterceptor(client: AxiosInstance): void {
 function createClient(): AxiosInstance {
   const client = axios.create(baseClientConfig());
 
-  // Attach session cookie
+  // Attach the credential: the configured bearer token (#104) or the session
+  // cookie — never both, so a token-authenticated request carries no cookie.
   client.interceptors.request.use((config) => {
-    if (sessionId) {
+    const token = trpServerAccessToken();
+    if (token) {
+      config.headers['Authorization'] = `Bearer ${token}`;
+    } else if (sessionId) {
       config.headers['Cookie'] = `JSESSIONID=${sessionId}`;
     }
     return config;
@@ -424,6 +462,14 @@ function createClient(): AxiosInstance {
     async (error: AxiosError) => {
       const config = error.config;
       if (!config || error.response?.status !== 401) return Promise.reject(error);
+
+      // #104: a request sent with the configured token never falls back to
+      // /auth/login, even when a user name and password are configured (they
+      // usually are, for the Processing API). The response body — a Tomcat HTML
+      // page — is deliberately not copied into the message.
+      if (sentWithBearer(config)) {
+        return Promise.reject(chainSanitizedCause(TOKEN_REJECTED_MESSAGE, error));
+      }
 
       const retried = (config as unknown as Record<string, unknown>).__authRetried as boolean;
       if (retried) return Promise.reject(error);
@@ -477,6 +523,21 @@ function getLoginClient(): AxiosInstance {
 }
 
 async function ensureSession(): Promise<void> {
+  // A configured token (#104) replaces the session: no credential lookup — a
+  // token-only setup has nothing selectCredentials would accept — and no login.
+  // Both request paths pass through here first, so an unsendable token is
+  // refused before any request is made.
+  const token = trpServerAccessToken();
+  if (token) {
+    if (!SENDABLE_TOKEN_RE.test(token)) {
+      throw new Error(
+        'TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN contains spaces or characters outside printable ASCII; ' +
+        'set the access token exactly as issued.'
+      );
+    }
+    return;
+  }
+
   // Live session first: the 401 handler mints a fresh one, and re-reading the
   // configured (by then stale) session id here would overwrite it.
   if (sessionId) return;
@@ -856,8 +917,9 @@ function redactStringsInPlace(root: unknown, secretsLongestFirst: readonly strin
 // Discover session-token values riding in the response body (any nesting,
 // budget-bounded) AND the response's Set-Cookie/Cookie headers (collected
 // BEFORE scrubAuth deletes them — see sanitizeAxiosError), plus the live
-// module session, then value-redact every collected token — LONGEST first
-// (see redactValue) — across EVERY surviving string-bearing surface:
+// module session and the configured TrpServer token (#104), then value-redact
+// every collected token — LONGEST first (see redactValue) — across EVERY
+// surviving string-bearing surface:
 // response.data (recursively), response.headers (every value — not just the
 // SENSITIVE_HEADERS denylist, which only catches 4 specific header NAMES and
 // would miss e.g. a custom `x-debug-session` header echoing the same value),
@@ -883,6 +945,8 @@ function redactSessionTokensCore(err: AxiosError): boolean {
     bodyWalkComplete = bodyOk && headersOk;
   }
   if (sessionId) secrets.add(sessionId);
+  const token = trpServerAccessToken();
+  if (token) secrets.add(token);
 
   if (!bodyWalkComplete) {
     // Best-effort only: the caller (wrapAxiosError / sessionExpiredError /

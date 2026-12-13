@@ -36,6 +36,12 @@
           "isSecret": true
         },
         {
+          "name": "TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN",
+          "description": "OAuth2 access token for the legacy TrpServer API; replaces session login while set.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
           "name": "TRANSKRIBUS_ACCESS_TOKEN",
           "description": "OIDC bearer token for the Processing, Credits and Dataset APIs; an alternative to account credentials.",
           "isRequired": false,
