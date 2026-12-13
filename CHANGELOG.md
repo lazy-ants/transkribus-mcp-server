@@ -10,12 +10,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- `transkribus_model_list_collections_by_id`, `transkribus_model_add_collection_by_id`
+  and `transkribus_model_remove_collection_by_id`. They called TrpServer's legacy
+  `/models/{modelId}/collections/…` routes, which serve only P2PaLA layout models
+  (the vendor's own client uses them for nothing else). For any other model the list
+  returned `[]` even when the model was shared into a collection, and the add failed
+  with 400 `Invalid type: null`. A normal test account lists no P2PaLA models. Use
+  `transkribus_model_list_collections`, `transkribus_model_add_collection` and
+  `transkribus_model_remove_collection` instead; they take the model family as
+  `type`. Removing tools is a breaking change, so the next release is a major (#116).
+
 ### Fixed
 
 - `transkribus_doc_list_pages` returns the document's pages: it sends
   `GET /collections/{collId}/{id}/pages` with its `index`, `nValues`, `sortColumn` and
   `sortDirection`. Before, it sent `GET /collections/{collId}/{id}/list`, the deprecated
   metadata alias, which returns the document metadata and ignores pagination (#115).
+- `transkribus_model_add_collection` sends the collection as a TrpCollection body,
+  `{ colId }`, as the OpenAPI spec and the vendor's client do. It sent `{ collId }`,
+  a field TrpCollection does not have (#116).
 
 ## [4.2.0] — 2026-11-13
 

@@ -1,0 +1,18 @@
+$ node docs/_attachments/issue-116/probe-p2pala-routes.mjs
+#116 read-only probe — GET only
+
+1. Legacy model list, P2PaLA family (raw response shape)
+[transkribus-mcp] Authenticated successfully
+   GET /models/list?type=P2PaLA&all=false&onlyActive=true      array(0) → 0 models
+   GET /models/list?type=P2PaLA&all=false&onlyActive=false     array(0) → 0 models
+   GET /models/list?type=p2pala&all=false&onlyActive=true      error: Transkribus API error 400: Invalid type: p2pala
+   GET /models/list?type=P2PaLA&all=true&onlyActive=true       error: Transkribus API error 403: Only admins can list all available models!
+
+2. Control: typed lists must return rows
+   GET /models/text?nValues=1000                               object{type,total,index,nValues,trpModelMetadata,facets} total=491 rows=491
+   GET /models/layout?nValues=1000                             object{type,total,index,nValues,trpModelMetadata,facets} total=32 rows=32
+   layout providers (rows)                                     CITlab-Baselines:23 fields:8 tables:1
+   layout rows with a P2PaLA provider                          0
+
+VERDICT: legacy P2PaLA list rows=0; layout rows with a P2PaLA provider=0.
+exit: 0
