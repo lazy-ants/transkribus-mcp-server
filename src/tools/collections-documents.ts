@@ -442,7 +442,8 @@ export function registerCollectionDocumentTools(server: McpServer): void {
     })
   );
 
-  // 15. GET /collections/{collId}/{id}/list
+  // 15. GET /collections/{collId}/{id}/pages — not /list, which is the deprecated
+  // document-metadata alias (getDocMdById2): no query params, no pages (#115).
   server.registerTool(
     'transkribus_doc_list_pages',
     {
@@ -457,7 +458,7 @@ export function registerCollectionDocumentTools(server: McpServer): void {
     },
     handleToolRequest(async (params) => {
       const { collId, id, ...query } = params;
-      return transkribusRequest('GET', `/collections/${collId}/${id}/list`, undefined, query);
+      return transkribusRequest('GET', `/collections/${collId}/${id}/pages`, undefined, query);
     })
   );
 
