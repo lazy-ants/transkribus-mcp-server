@@ -14,7 +14,7 @@ that only the child process trusts (`NODE_EXTRA_CA_CERTS`). The proxy records th
 and `Authorization` header and answers with a canned reply. The bearer is a dummy value set in
 `TRANSKRIBUS_ACCESS_TOKEN`; the keyring is pointed at a service name with no entry.
 
-Recorded result (on commit 5d125e8):
+Recorded result (on commit 70346f6):
 
 - `tools/list`: 63 admin tools; the preview tool requires exactly `nrOfPages`, `modelType`,
   `provider` and `docType`, and is marked read-only.

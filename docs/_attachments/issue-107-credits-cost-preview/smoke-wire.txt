@@ -1,5 +1,5 @@
 $ git log -1 --oneline
-5d125e8 (HEAD -> feat/107-credits-cost-preview) Add a Credits API job cost preview tool
+70346f6 (HEAD -> feat/107-credits-cost-preview) Apply closing-review cleanups to the cost preview
 $ npm run build
 $ node docs/_attachments/issue-107-credits-cost-preview/smoke-wire.mjs dist/entry-admin.js <tmp>
 PASS tools/list: 63 admin tools; transkribus_credit_preview_costs required=[docType,modelType,nrOfPages,provider] readOnlyHint=true
