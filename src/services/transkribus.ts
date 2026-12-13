@@ -20,16 +20,24 @@ const KEYRING_ACCOUNT_SESSION = 'session-id';
 /** Opt-in OAuth2 access token for TrpServer (#104), or null when unset. Read on
  *  every use, trimmed; empty or whitespace-only counts as unset. Environment only,
  *  and deliberately a TrpServer-scoped name: TRANSKRIBUS_ACCESS_TOKEN belongs to
- *  the Processing client (metagrapho.ts), and reusing it would send one token to
- *  two services. While set it replaces the session entirely — see ensureSession,
+ *  the Processing and Credits clients (metagrapho.ts), and reusing it would send
+ *  one token to several services. While set it replaces the session entirely — see ensureSession,
  *  the request interceptor and the 401 handler. */
 function trpServerAccessToken(): string | null {
   return process.env.TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN?.trim() || null;
 }
 
+// "Likely": the 401 may also come from a redirect target that never received
+// the token, because axios drops it on a cross-origin hop.
 const TOKEN_REJECTED_MESSAGE =
-  'Transkribus rejected TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN (HTTP 401): the token is invalid or expired. ' +
-  'Set a fresh token; legacy login is not attempted while it is set.';
+  'Transkribus answered HTTP 401 to a request sent with TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN: the token is ' +
+  'likely invalid or expired. Set a fresh token; legacy login is not attempted while it is set.';
+
+// Printable ASCII without spaces — every RFC 6750 token fits. axios strips
+// control characters from header values, so a token outside this set would go
+// out altered: the 401 check and the redaction layer would then be looking for
+// a value that was never sent.
+const SENDABLE_TOKEN_RE = /^[\x21-\x7E]+$/;
 
 // A locked or unresponsive credential store must not stall the MCP stdio
 // handshake — that is the worst failure shape here, because the client sees
@@ -514,7 +522,18 @@ function getLoginClient(): AxiosInstance {
 async function ensureSession(): Promise<void> {
   // A configured token (#104) replaces the session: no credential lookup — a
   // token-only setup has nothing selectCredentials would accept — and no login.
-  if (trpServerAccessToken()) return;
+  // Both request paths pass through here first, so an unsendable token is
+  // refused before any request is made.
+  const token = trpServerAccessToken();
+  if (token) {
+    if (!SENDABLE_TOKEN_RE.test(token)) {
+      throw new Error(
+        'TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN contains spaces or characters outside printable ASCII; ' +
+        'set the access token exactly as issued.'
+      );
+    }
+    return;
+  }
 
   // Live session first: the 401 handler mints a fresh one, and re-reading the
   // configured (by then stale) session id here would overwrite it.

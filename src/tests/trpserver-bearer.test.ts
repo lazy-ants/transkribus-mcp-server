@@ -64,8 +64,8 @@ const TOMCAT_401 =
   '<!doctype html><html lang="en"><head><title>HTTP Status 401 – Unauthorized</title></head>' +
   '<body><h1>HTTP Status 401 – Unauthorized</h1></body></html>';
 const TOKEN_REJECTED =
-  'Transkribus rejected TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN (HTTP 401): the token is invalid or expired. ' +
-  'Set a fresh token; legacy login is not attempted while it is set.';
+  'Transkribus answered HTTP 401 to a request sent with TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN: the token is ' +
+  'likely invalid or expired. Set a fresh token; legacy login is not attempted while it is set.';
 
 function header(config: Config, name: string): unknown {
   const headers = config.headers as { get?: (n: string) => unknown } & Record<string, unknown>;
@@ -158,6 +158,7 @@ describe('TrpServer bearer token (#104)', () => {
     expect(await transkribusUpload('/uploads/7', form, undefined, 'PUT')).toEqual({ uploaded: true });
 
     expect(seen).toHaveLength(1);
+    expect(seen[0].uri).toBe('https://transkribus.eu/TrpServer/rest/uploads/7');
     expect(logins()).toHaveLength(0);
     expect(seen[0].authorization).toBe(`Bearer ${TOKEN}`);
     expect(seen[0].cookie).toBeUndefined();
@@ -193,12 +194,53 @@ describe('TrpServer bearer token (#104)', () => {
 
     expect(thrown).toBeInstanceOf(Error);
     expect((thrown as Error).message).toBe(TOKEN_REJECTED);
+    // The sanitized AxiosError stays attached for diagnosis.
+    expect((thrown as Error).cause).toBeInstanceOf(AxiosError);
     expect(seen).toHaveLength(1);
     expect(logins()).toHaveLength(0);
     const text = surfaces(thrown);
     expect(text).not.toContain(TOKEN);
     expect(text).not.toContain(PASSWORD);
     expect(text).not.toContain(SESSION);
+  });
+
+  it('drops the cause of a 401 whose response cannot be fully sanitized', async () => {
+    // An inline session-key pattern has no reliable value boundary, so the
+    // redaction layer reports itself incomplete and nothing upstream is chained.
+    setAdapter(async (config) => {
+      seen.push(capture(config));
+      throw httpError(config, 401, `rejected; JSESSIONID=${TOKEN}`);
+    });
+
+    const { transkribusRequest } = await import('../services/transkribus.js');
+    const thrown = (await transkribusRequest('GET', '/collections').catch((e: unknown) => e)) as Error;
+
+    expect(thrown.message).toBe(TOKEN_REJECTED);
+    expect(thrown.cause).toBeUndefined();
+    expect(logins()).toHaveLength(0);
+    expect(surfaces(thrown)).not.toContain(TOKEN);
+  });
+
+  it.each([
+    ['an embedded space', 'abc def'],
+    ['a control character', 'abc\x1bdef'],
+    ['a control character only', '\x1b'],
+    ['a zero-width space', 'abc\u{200b}def'],
+  ])('refuses a token with %s before any request, without echoing it', async (_label, value) => {
+    vi.stubEnv('TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN', value);
+    setAdapter(async (config) => {
+      seen.push(capture(config));
+      return ok(config, { ok: true });
+    });
+
+    const { transkribusRequest } = await import('../services/transkribus.js');
+    const thrown = (await transkribusRequest('GET', '/collections').catch((e: unknown) => e)) as Error;
+
+    expect(thrown.message).toBe(
+      'TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN contains spaces or characters outside printable ASCII; ' +
+      'set the access token exactly as issued.'
+    );
+    expect(seen).toHaveLength(0);
   });
 
   it('value-redacts a token echoed by a non-401 error, in the message and on the chained cause', async () => {

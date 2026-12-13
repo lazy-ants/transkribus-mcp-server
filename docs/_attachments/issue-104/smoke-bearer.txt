@@ -1,0 +1,14 @@
+password grant: status 200 | expires_in 300 | token received true
+
+A. valid token, no other credentials in the server environment
+  transkribus_auth_get_details   isError false | fields clientId,email,firstname,ip,isActive,isAdmin,kcUserId,lastname,loginTime,sessionId,type,userAgent,userId,userName,userRoleList
+  transkribus_coll_list_paged    isError false | rows 1
+  server stderr contains the token: false
+
+B. tampered token
+  transkribus_auth_get_details   isError true
+  error text: Error: Transkribus answered HTTP 401 to a request sent with TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN: the token is likely invalid or expired. Set a fresh token; legacy login is not attempted while it is set.
+  error text contains the token: false
+  server stderr contains the token: false
+
+VERDICT: PASS

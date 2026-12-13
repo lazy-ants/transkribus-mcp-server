@@ -29,8 +29,9 @@ npx @lazyants/transkribus-mcp-server
 
 ## Configuration
 
-Transkribus uses session-based authentication. Credentials are resolved in this
-order, per value:
+By default, TrpServer uses session-based authentication; an
+[OAuth2 access token](#trpserver-oauth2-access-token-opt-in) is the opt-in alternative.
+Session credentials are resolved in this order, per value:
 
 1. **OS keyring** (recommended — nothing is written to a config file in clear text)
 2. **Environment variable** (`TRANSKRIBUS_USER` + `TRANSKRIBUS_PASSWORD`, or `TRANSKRIBUS_SESSION_ID`)
@@ -207,8 +208,10 @@ While it is set, every TrpServer request sends `Authorization: Bearer <token>` t
 keyring, `TRANSKRIBUS_USER`/`TRANSKRIBUS_PASSWORD` and `TRANSKRIBUS_SESSION_ID` are not used
 for TrpServer. A redirect to any other origin drops the header. When TrpServer rejects the token
 (invalid or expired), the tool fails with an error naming this variable; the server does not fall
-back to legacy login. The Processing API is not affected: it keeps using
-`TRANSKRIBUS_ACCESS_TOKEN` or the user name and password.
+back to legacy login. An empty or whitespace-only value counts as unset, and a value containing
+spaces or other characters outside printable ASCII is refused before any request. The
+Processing and Credits APIs are not affected: they keep using `TRANSKRIBUS_ACCESS_TOKEN` or the
+user name and password.
 
 Get a token as described in the vendor's [Authentication guide](https://docs.transkribus.org/start/auth)
 (password grant, client `processing-api-client`). **The server does not refresh it.** Such a
@@ -483,7 +486,7 @@ Without a keyring:
 - **Use the OS keyring** to keep your password out of config files and shell history entirely (see [Configuration](#configuration))
 - **Never commit your credentials** to version control
 - Session IDs expire — prefer a user name and password for long-running setups; a session id alone cannot be renewed after a 401
-- A `TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN` grants full access to your account until it expires; keep it out of shared config files and shell history like a password
+- A `TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN` acts with the permissions it was issued with until it expires; keep it out of shared config files and shell history like a password
 
 ## Disclaimer
 

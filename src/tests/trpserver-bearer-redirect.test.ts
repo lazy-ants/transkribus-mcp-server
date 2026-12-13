@@ -75,9 +75,10 @@ vi.mock('../constants.js', async (importOriginal) => {
       });
     });
     rig.servers.push(server);
-    return new Promise<number>((resolve) =>
-      server.listen(0, '127.0.0.1', () => resolve((server.address() as import('node:net').AddressInfo).port))
-    );
+    return new Promise<number>((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(0, '127.0.0.1', () => resolve((server.address() as import('node:net').AddressInfo).port));
+    });
   };
 
   rig.portB = await listen('B', () => null);

@@ -81,7 +81,9 @@ as a cookie, and `/auth/login` is never called. axios removes the header on any
 redirect to another origin. A 401 is reported with a fixed message naming the
 variable, without falling back to legacy login. The HTTP error-redaction layer
 deletes the header and value-redacts the token wherever a response echoes it in a
-string value. The Processing API keeps its own `TRANSKRIBUS_ACCESS_TOKEN`.
+string value. A value with spaces or characters outside printable ASCII is
+refused before any request, because axios would alter it on the wire. The
+Processing and Credits APIs keep their own `TRANSKRIBUS_ACCESS_TOKEN`.
 
 Notes relevant to the supply-chain and credential surface:
 
