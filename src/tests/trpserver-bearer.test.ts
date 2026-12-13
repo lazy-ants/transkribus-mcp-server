@@ -190,12 +190,12 @@ describe('TrpServer bearer token (#104)', () => {
     });
 
     const { transkribusRequest } = await import('../services/transkribus.js');
-    const thrown = await transkribusRequest('GET', '/collections').catch((e: unknown) => e);
+    const thrown = (await transkribusRequest('GET', '/collections').catch((e: unknown) => e)) as Error;
 
     expect(thrown).toBeInstanceOf(Error);
-    expect((thrown as Error).message).toBe(TOKEN_REJECTED);
+    expect(thrown.message).toBe(TOKEN_REJECTED);
     // The sanitized AxiosError stays attached for diagnosis.
-    expect((thrown as Error).cause).toBeInstanceOf(AxiosError);
+    expect(thrown.cause).toBeInstanceOf(AxiosError);
     expect(seen).toHaveLength(1);
     expect(logins()).toHaveLength(0);
     const text = surfaces(thrown);
@@ -272,9 +272,9 @@ describe('TrpServer bearer token (#104)', () => {
     });
 
     const { transkribusRequest } = await import('../services/transkribus.js');
-    const thrown = await transkribusRequest('GET', '/collections').catch((e: unknown) => e);
+    const thrown = (await transkribusRequest('GET', '/collections').catch((e: unknown) => e)) as Error;
 
-    expect((thrown as Error).message).toBe(TOKEN_REJECTED);
+    expect(thrown.message).toBe(TOKEN_REJECTED);
     expect(seen).toHaveLength(2);
     expect(logins()).toHaveLength(0);
     for (const request of seen) {
@@ -283,7 +283,10 @@ describe('TrpServer bearer token (#104)', () => {
     }
   });
 
-  it.each([['empty', ''], ['whitespace-only', '   ']])('treats an %s token as unset: legacy login and cookie, no Authorization', async (_label, value) => {
+  it.each([
+    ['empty', ''],
+    ['whitespace-only', '   '],
+  ])('treats an %s token as unset: legacy login and cookie, no Authorization', async (_label, value) => {
     vi.stubEnv('TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN', value);
     vi.stubEnv('TRANSKRIBUS_SESSION_ID', undefined);
     setAdapter(async (config) => {

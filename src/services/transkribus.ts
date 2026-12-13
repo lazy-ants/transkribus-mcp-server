@@ -21,8 +21,8 @@ const KEYRING_ACCOUNT_SESSION = 'session-id';
  *  every use, trimmed; empty or whitespace-only counts as unset. Environment only,
  *  and deliberately a TrpServer-scoped name: TRANSKRIBUS_ACCESS_TOKEN belongs to
  *  the Processing and Credits clients (metagrapho.ts), and reusing it would send
- *  one token to several services. While set it replaces the session entirely — see ensureSession,
- *  the request interceptor and the 401 handler. */
+ *  one token to several services. While set it replaces the session entirely —
+ *  see ensureSession, the request interceptor and the 401 handler. */
 function trpServerAccessToken(): string | null {
   return process.env.TRANSKRIBUS_TRPSERVER_ACCESS_TOKEN?.trim() || null;
 }
@@ -283,7 +283,8 @@ function sessionFromRequestConfig(config: { headers?: unknown }): string | null 
 function sentWithBearer(config: { headers?: unknown }): boolean {
   const headers = config.headers;
   if (!headers || typeof headers !== 'object') return false;
-  const value = (headers as Record<string, unknown>).Authorization ?? (headers as Record<string, unknown>).authorization;
+  const h = headers as Record<string, unknown>;
+  const value = h.Authorization ?? h.authorization;
   return typeof value === 'string' && value.startsWith('Bearer ');
 }
 
@@ -916,8 +917,9 @@ function redactStringsInPlace(root: unknown, secretsLongestFirst: readonly strin
 // Discover session-token values riding in the response body (any nesting,
 // budget-bounded) AND the response's Set-Cookie/Cookie headers (collected
 // BEFORE scrubAuth deletes them — see sanitizeAxiosError), plus the live
-// module session and the configured TrpServer token (#104), then value-redact every collected token — LONGEST first
-// (see redactValue) — across EVERY surviving string-bearing surface:
+// module session and the configured TrpServer token (#104), then value-redact
+// every collected token — LONGEST first (see redactValue) — across EVERY
+// surviving string-bearing surface:
 // response.data (recursively), response.headers (every value — not just the
 // SENSITIVE_HEADERS denylist, which only catches 4 specific header NAMES and
 // would miss e.g. a custom `x-debug-session` header echoing the same value),

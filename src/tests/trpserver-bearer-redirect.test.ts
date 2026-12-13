@@ -137,5 +137,4 @@ describe('TrpServer bearer token across redirects (#104)', () => {
       [`api.localhost:${rig.portA}`, '/TrpServer/rest/landing', null, null],
     ]);
   });
-
 });
