@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- `transkribus_recog_run_trhtr` and `transkribus_pylaia_recognize` are marked as retiring
+  in their MCP title and description. Transkribus is retiring text recognition on documents
+  stored in a collection (TrHtr and PyLaia decoding) and has announced no date. The live
+  API still serves both, so their names, inputs and requests are unchanged. The README and
+  the API reference resource point new work to the single-image Processing workflow,
+  whose results are not written to stored collection pages (#103).
+
 ### Removed
 
 - `transkribus_model_list_collections_by_id`, `transkribus_model_add_collection_by_id`

@@ -160,6 +160,22 @@ describe('legacy requests on the wire', () => {
     expect(request.contentType).toBeUndefined();
     expect(request.body.length).toBe(0);
   });
+  it('sends TrHtr selection and schema defaults as a bodiless POST query (#103)', async () => {
+    await callSuccessfully('transkribus_recog_run_trhtr', {
+      collId: '123', modelId: '789', id: 456, pages: '1-2',
+    });
+    const request = lastRequest();
+    const url = requestUrl(request);
+    expect(request.method).toBe('POST');
+    expect(url.pathname).toBe('/rest/recognition/123/789/trhtr');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      id: '456', pages: '1-2', credits: 'AUTO', allowConcurrentExecution: 'false',
+      doNotDeleteWorkDir: 'false', doLinePolygonSimplification: 'true',
+      useExistingLinePolygons: 'false', b2pBackend: 'Legacy',
+    });
+    expect(request.contentType).toBeUndefined();
+    expect(request.body.length).toBe(0);
+  });
 });
 
 describe('legacy recognition endpoint contracts', () => {

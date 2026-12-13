@@ -279,8 +279,12 @@ export function registerPylaiaTools(server: McpServer): void {
   server.registerTool(
     'transkribus_pylaia_recognize',
     {
-      title: 'Run PyLaia Recognition',
-      description: 'Run PyLaia HTR recognition on a document using a specific model.',
+      title: 'Run PyLaia Recognition (Retiring)',
+      description:
+        'Run PyLaia HTR recognition with a model on a document stored in a collection.' +
+        ' Transkribus is retiring stored-document recognition in favour of single-image Processing jobs,' +
+        ' with no date announced, so avoid it in new automations' +
+        ' (https://docs.transkribus.org/compatibility#text-recognition-on-stored-documents).',
       inputSchema: z.object({
         collId: CollIdSchema,
         modelId: ModelIdSchema,
