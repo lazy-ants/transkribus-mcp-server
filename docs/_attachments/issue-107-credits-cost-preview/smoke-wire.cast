@@ -1,0 +1,13 @@
+{"version":3,"term":{"cols":80,"rows":24},"timestamp":1797187651,"command":"bash docs/_attachments/issue-107-credits-cost-preview/smoke.sh","env":{"SHELL":"/bin/zsh"}}
+[0.008, "o", "$ git log -1 --oneline\r\n"]
+[0.013, "o", "\u001b[33m70346f6\u001b[m\u001b[33m (\u001b[m\u001b[1;36mHEAD\u001b[m\u001b[33m -> \u001b[m\u001b[1;32mfeat/107-credits-cost-preview\u001b[m\u001b[33m)\u001b[m Apply closing-review cleanups to the cost preview\r\n"]
+[0.000, "o", "$ npm run build\r\n"]
+[1.873, "o", "$ node docs/_attachments/issue-107-credits-cost-preview/smoke-wire.mjs dist/entry-admin.js <tmp>\r\n"]
+[0.250, "o", "PASS tools/list: 63 admin tools; transkribus_credit_preview_costs required=[docType,modelType,nrOfPages,provider] readOnlyHint=true\r\n"]
+[0.014, "o", "PASS all options: GET https://api-credit.transkribus.org/costs?nrOfPages=12&modelType=text&provider=transkribus&docType=0&colId=101&modelId=202&credits=COLLECTION_ONLY auth=Bearer <dummy> source=legacy\r\n"]
+[0.003, "o", "PASS required only: GET https://api-credit.transkribus.org/costs?nrOfPages=12&modelType=text&provider=transkribus&docType=0\r\n"]
+[0.003, "o", "PASS redirect not followed: isError=true, requests=1, other-host CONNECTs=0, Error: Credits API request failed: HTTP 302\r\n"]
+[0.002, "o", "PASS error without upstream detail: Error: Credits API request failed: HTTP 403; bearer in result: false\r\n"]
+[0.000, "o", "PASS only /costs: 4 requests, paths: /costs, refused CONNECTs: 0\r\n"]
+[0.003, "o", "RESULT: PASS\r\n"]
+[0.004, "x", "0"]

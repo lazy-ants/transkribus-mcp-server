@@ -1,0 +1,11 @@
+$ git log -1 --oneline
+70346f6 (HEAD -> feat/107-credits-cost-preview) Apply closing-review cleanups to the cost preview
+$ npm run build
+$ node docs/_attachments/issue-107-credits-cost-preview/smoke-wire.mjs dist/entry-admin.js <tmp>
+PASS tools/list: 63 admin tools; transkribus_credit_preview_costs required=[docType,modelType,nrOfPages,provider] readOnlyHint=true
+PASS all options: GET https://api-credit.transkribus.org/costs?nrOfPages=12&modelType=text&provider=transkribus&docType=0&colId=101&modelId=202&credits=COLLECTION_ONLY auth=Bearer <dummy> source=legacy
+PASS required only: GET https://api-credit.transkribus.org/costs?nrOfPages=12&modelType=text&provider=transkribus&docType=0
+PASS redirect not followed: isError=true, requests=1, other-host CONNECTs=0, Error: Credits API request failed: HTTP 302
+PASS error without upstream detail: Error: Credits API request failed: HTTP 403; bearer in result: false
+PASS only /costs: 4 requests, paths: /costs, refused CONNECTs: 0
+RESULT: PASS

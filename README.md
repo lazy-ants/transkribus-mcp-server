@@ -4,12 +4,13 @@
 
 MCP server for the [Transkribus REST API](https://transkribus.eu/). Manage collections, documents, HTR/OCR recognition, models, and more through the Model Context Protocol.
 
-**300 tools by default**, or **302 with Processing v2**, across 23 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
+**301 tools by default**, or **303 with Processing v2**, across 23 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
 
-> **API scope:** This server covers **two** Transkribus APIs:
+> **API scope:** This server covers **three** Transkribus APIs:
 >
 > - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based — 296 tools;
-> - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 4 `transkribus_processing_*` tools with the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`), or 6 with the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`).
+> - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 4 `transkribus_processing_*` tools with the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`), or 6 with the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`);
+> - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools.
 >
 > v2 requires explicit selection. Its [published OpenAPI](https://api-staging.transkribus.org/v2/openapi.json) names a staging server; production v2 availability has not been confirmed. Both backends take `config.textRecognition.htrId`.
 
@@ -190,13 +191,15 @@ export TRANSKRIBUS_SESSION_ID=your-session-id
 | `TRANSKRIBUS_SESSION_ID` | — | An existing session id; used when the keyring has no `session-id` entry |
 | `TRANSKRIBUS_KEYRING_SERVICE` | `transkribus-mcp` | Keyring service name. Override to connect to several Transkribus accounts at once — run one server instance per account, each with its own service name |
 
-### Processing API credentials
+### Processing and Credits API credentials
 
-The `transkribus_processing_*` tools talk to a different service with a different
-auth scheme, but they need **no extra configuration**: the same
-`TRANSKRIBUS_USER` + `TRANSKRIBUS_PASSWORD` are exchanged for an OIDC bearer token
-(READCOOP SSO password grant, client `processing-api-client`) and refreshed
-automatically. `TRANSKRIBUS_SESSION_ID` does not apply to them.
+The `transkribus_processing_*` tools and `transkribus_credit_preview_costs` talk to
+services with a different auth scheme. They exchange `TRANSKRIBUS_USER` +
+`TRANSKRIBUS_PASSWORD` for an OIDC bearer token (READCOOP SSO password grant, client
+`processing-api-client`) and refresh it automatically. `TRANSKRIBUS_SESSION_ID` does not
+apply to them. They read the account from the environment variables only, never from the
+OS keyring: if your credentials are in the keyring, also set `TRANSKRIBUS_USER` and
+`TRANSKRIBUS_PASSWORD` (or `TRANSKRIBUS_ACCESS_TOKEN`) in the server's `env` to use them.
 
 Two optional overrides:
 
@@ -204,6 +207,17 @@ Two optional overrides:
 export TRANSKRIBUS_ACCESS_TOKEN=your-bearer-token       # skip the token exchange entirely
 export TRANSKRIBUS_PROCESSING_CLIENT_ID=custom-client   # non-default OIDC client
 ```
+
+### Previewing a job's credit cost
+
+`transkribus_credit_preview_costs` calls `GET /costs` on the Credits API and returns the
+vendor's breakdown across the team, scholar and top-up pools unchanged. Pass
+`nrOfPages`, `modelType`, `provider` and `docType` (`0` or `1`); the Credits API
+documents no value list for `modelType` and `provider`. Passing both `colId` and
+`modelId` can enable the collection-aware legacy pricing; `source` in the response, when
+present, says which path answered (`legacy`, `local` or `local-fallback`). `credits`
+restricts the pool to `USER_ONLY` or `COLLECTION_ONLY`; leave it out for the upstream
+default. The preview spends no credits, and the server calls no other Credits API route.
 
 ### Optional Processing v2 beta
 
@@ -272,9 +286,9 @@ REST API.
 
 | Command | Domains | Tools |
 |---|---|---|
-| `transkribus-mcp-server` | All 23 domains | 300 (302 with v2) |
+| `transkribus-mcp-server` | All 23 domains | 301 (303 with v2) |
 | `transkribus-mcp-collections` | Auth, Collections (core/docs/pages/users/crowd/editdecl/credits/stats/labels/activity/tags) | 132 |
-| `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 62 |
+| `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 63 |
 | `transkribus-mcp-transcription` | Auth, Recognition, Layout Analysis, PyLaia, P2PaLA, DU | 46 |
 | `transkribus-mcp-users` | Auth, Users, Crowdsourcing, eLearning | 29 |
 | `transkribus-mcp-models` | Auth, Models | 22 |

@@ -1,8 +1,16 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { transkribusRequest } from '../services/transkribus.js';
+import { creditsCostPreview } from '../services/metagrapho.js';
 import { handleToolRequest } from '../helpers.js';
-import { IdSchema, PaginationParams, paginationWithDefaults } from '../schemas/common.js';
+import {
+  CollIdSchema,
+  IdSchema,
+  intCoerce,
+  ModelIdSchema,
+  PaginationParams,
+  paginationWithDefaults,
+} from '../schemas/common.js';
 
 export function registerCreditTools(server: McpServer): void {
   // 1. GET /credits
@@ -203,5 +211,34 @@ export function registerCreditTools(server: McpServer): void {
       const { id, ...query } = params;
       return transkribusRequest('GET', `/credits/${id}/creditTransactions`, undefined, query);
     })
+  );
+
+  // 13. GET /costs on the Credits API (OIDC bearer), not TrpServer.
+  server.registerTool(
+    'transkribus_credit_preview_costs',
+    {
+      title: 'Preview Job Cost by Credit Pool',
+      description:
+        'Preview how a job would draw credits from the team, scholar and top-up pools, using the ' +
+        'Transkribus Credits API with OIDC bearer auth. Returns the vendor breakdown unchanged, including source when present.',
+      inputSchema: z.object({
+        nrOfPages: intCoerce(z.number().int()).describe('Number of pages the job would process'),
+        modelType: z.string().min(1).describe('Model type, passed to the Credits API as given'),
+        provider: z.string().min(1).describe('Model provider, passed to the Credits API as given'),
+        docType: intCoerce(z.number().int().min(0).max(1)).describe('Document type: 0 or 1'),
+        colId: CollIdSchema.optional().describe(
+          'Legacy collection ID; with modelId, enables the collection-aware legacy preview'
+        ),
+        modelId: ModelIdSchema.optional().describe(
+          'Legacy model ID; with colId, enables the collection-aware legacy preview'
+        ),
+        credits: z
+          .enum(['USER_ONLY', 'COLLECTION_ONLY'])
+          .optional()
+          .describe('Restrict the credit pool; omit for the upstream default (AUTO)'),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    handleToolRequest(async (params) => creditsCostPreview(params))
   );
 }
