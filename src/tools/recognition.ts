@@ -593,8 +593,12 @@ export function registerRecognitionTools(server: McpServer): void {
   server.registerTool(
     'transkribus_recog_run_trhtr',
     {
-      title: 'Run TRHTR',
-      description: 'Run TRHTR recognition using a specific model in a collection.',
+      title: 'Run TrHtr Recognition (Retiring)',
+      description:
+        'Run TrHtr recognition with a model on a document stored in a collection.' +
+        ' Transkribus is retiring stored-document recognition in favour of single-image Processing jobs,' +
+        ' with no date announced, so avoid it in new automations' +
+        ' (https://docs.transkribus.org/compatibility#text-recognition-on-stored-documents).',
       inputSchema: z.object({
         collId: CollIdSchema,
         modelId: ModelIdSchema,
