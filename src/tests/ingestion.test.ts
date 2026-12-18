@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
 /**
- * Wire-format guard for issue #28.
+ * Wire-format guard for issues #28 (ingestion) and #136 (saving a transcript).
  *
  * Every one of these tools used to send a JSON body to an endpoint that reads
  * a query param, a multipart part, an XML document or a CSV document — so the
@@ -64,6 +64,7 @@ vi.mock('../constants.js', async (importOriginal) => {
 
 const { registerUploadTools, buildUploadDescriptor } = await import('../tools/uploads.js');
 const { registerCollectionCoreTools } = await import('../tools/collections-core.js');
+const { registerCollectionPageTools } = await import('../tools/collections-pages.js');
 const { collectionsEntry, fullEntry, registerAll } = await import('../entries.js');
 
 type ToolHandler = (args: Record<string, unknown>) => Promise<{ isError?: boolean; content: unknown }>;
@@ -77,6 +78,7 @@ function toolsOf(register: (s: McpServer) => void): RegisteredTools {
 
 const uploadTools = toolsOf(registerUploadTools);
 const collectionTools = toolsOf(registerCollectionCoreTools);
+const pageTools = toolsOf(registerCollectionPageTools);
 
 /** Invoke a tool's handler and fail loudly if it returned an MCP error result —
  *  `handleToolRequest` swallows throws into `{ isError: true }`, so a silent
@@ -563,6 +565,112 @@ describe('transkribus_coll_create_doc_from_pdf — multipart with a file part', 
     expect(text).toContain(fileName);
     expect(text).not.toContain(NOT_PDF_MARKER);
     expect(text).not.toContain('test-session-id');
+  });
+});
+
+describe('transkribus_page_post_transcript — PAGE XML body (#136)', () => {
+  const TOOL = 'transkribus_page_post_transcript';
+  const PAGE = { collId: 5, id: 7, page: 3 };
+  const PAGE_XML = '<?xml version="1.0" encoding="UTF-8"?>\n<PcGts><Unicode>Grüße — ſ</Unicode></PcGts>\n';
+
+  it('sends inline PAGE XML verbatim as application/xml', async () => {
+    await call(pageTools, TOOL, { ...PAGE, pageXml: PAGE_XML });
+
+    const req = lastRequest();
+    expect(req.method).toBe('POST');
+    expect(req.url.split('?')[0]).toBe('/rest/collections/5/7/3/text');
+    expect(req.contentType).toBe('application/xml');
+    expect(req.body.equals(Buffer.from(PAGE_XML, 'utf-8'))).toBe(true);
+  });
+
+  it('sends a local file byte for byte, whatever its encoding', async () => {
+    const path = join(fixtureDir, 'page-utf16.xml');
+    const bytes = Buffer.concat([
+      Buffer.from([0xff, 0xfe]),
+      Buffer.from('<?xml version="1.0" encoding="UTF-16"?><PcGts>Grüße</PcGts>', 'utf16le'),
+    ]);
+    writeFileSync(path, bytes);
+
+    await call(pageTools, TOOL, { ...PAGE, pageXmlPath: path });
+
+    expect(lastRequest().contentType).toBe('application/xml');
+    expect(lastRequest().body.equals(bytes)).toBe(true);
+  });
+
+  it('keeps the save options in the query string', async () => {
+    await call(pageTools, TOOL, {
+      ...PAGE, pageXml: PAGE_XML, status: 'DONE', note: 'Spelling fixed', parent: 99, nrIsPageId: false, toolName: 'sync/1.2',
+    });
+
+    const query = new URL(lastRequest().url, 'http://localhost').searchParams;
+    expect(Object.fromEntries(query)).toEqual({
+      status: 'DONE', note: 'Spelling fixed', parent: '99', nrIsPageId: 'false', toolName: 'sync/1.2',
+    });
+  });
+
+  it.each([
+    ['neither XML input', {}],
+    ['the former JSON "body"', { body: { text: 'Hello' } }],
+    ['both XML inputs', { pageXml: PAGE_XML, pageXmlPath: '/tmp/page.xml' }],
+  ])('refuses %s before any request', async (_label, extra) => {
+    const args = { ...PAGE, ...extra };
+    expect(pageTools[TOOL].inputSchema!.safeParse(args).success).toBe(false);
+
+    const result = await pageTools[TOOL].handler(args);
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain('pageXmlPath');
+    expect(rig.requests, 'no request may reach the server').toHaveLength(0);
+  });
+
+  it('accepts only the five published status values', () => {
+    const accepts = (status: string) =>
+      pageTools[TOOL].inputSchema!.safeParse({ ...PAGE, pageXml: PAGE_XML, status }).success;
+    expect(['NEW', 'IN_PROGRESS', 'DONE', 'FINAL', 'GT'].filter((s) => !accepts(s))).toEqual([]);
+    expect(accepts('done')).toBe(false);
+    expect(accepts('REVIEWED')).toBe(false);
+  });
+
+  it('advertises the XML inputs and keeps the page coordinates required', () => {
+    const schema = z.toJSONSchema(pageTools[TOOL].inputSchema!, { io: 'input' }) as {
+      properties: Record<string, unknown>;
+    };
+    expect(Object.keys(schema.properties)).toEqual(expect.arrayContaining(['pageXml', 'pageXmlPath']));
+    expect(Object.keys(schema.properties)).not.toContain('body');
+    expect(requiredOf(pageTools, TOOL).sort()).toEqual(['collId', 'id', 'page']);
+  });
+});
+
+describe('transkribus_page_assign_plaintext — plain text body (#136)', () => {
+  const TOOL = 'transkribus_page_assign_plaintext';
+  const PAGE = { collId: 5, id: 7, page: 3 };
+
+  it.each([
+    ['multi-line text with non-ASCII characters', 'Grüße aus Görlitz\nzweite Zeile — ſ\n'],
+    ['text that looks like a JSON object', '{"a": 1}'],
+    ['text that looks like a JSON string', '"quoted"'],
+  ])('sends %s verbatim as UTF-8 text/plain', async (_label, text) => {
+    await call(pageTools, TOOL, { ...PAGE, text });
+
+    const req = lastRequest();
+    expect(req.method).toBe('POST');
+    expect(req.url.split('?')[0]).toBe('/rest/collections/5/7/3/plaintext');
+    expect(req.contentType).toBe('text/plain; charset=utf-8');
+    expect(req.body.equals(Buffer.from(text, 'utf-8'))).toBe(true);
+  });
+
+  it('keeps the save options in the query string', async () => {
+    await call(pageTools, TOOL, {
+      ...PAGE, text: 'x', status: 'DONE', note: 'n', parent: 99, nrIsPageId: false, toolName: 't', useExistingLayout: true,
+    });
+
+    const query = new URL(lastRequest().url, 'http://localhost').searchParams;
+    expect(Object.fromEntries(query)).toEqual({
+      status: 'DONE', note: 'n', parent: '99', nrIsPageId: 'false', toolName: 't', useExistingLayout: 'true',
+    });
+  });
+
+  it('keeps text in required[]', () => {
+    expect(requiredOf(pageTools, TOOL).sort()).toEqual(['collId', 'id', 'page', 'text']);
   });
 });
 
