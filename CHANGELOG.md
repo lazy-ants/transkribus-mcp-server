@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `transkribus_pylaia_train` with `reverseText: true` also sends `reverseTextExcludeDigits`, as the
+  Transkribus site does. Without it, numbers were reversed together with the text, so a model for a
+  right-to-left script was trained on "5781" where the page shows "1875" (#154).
+
 ## [6.1.0] — 2026-12-18
 
 Fixes the training options of `transkribus_pylaia_train` and the README and license in the npm

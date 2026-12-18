@@ -181,6 +181,8 @@ export function buildPylaiaTrainBody(params: PylaiaTrainBodyInput): Record<strin
   for (const [key, value] of Object.entries(pageOptions)) {
     if (value !== undefined) customParams[key] = String(value);
   }
+  // The site always sends this. Without it TrpServer also reverses numbers: 1875 becomes 5781 (#154).
+  if (reverseText) customParams.reverseTextExcludeDigits = 'true';
   omitLinesByTag.forEach((tag, i) => { customParams[`omitLinesByTag.${i}`] = tag; });
 
   // Build shortcuts as a key-value map; applied last so they win over trainCtcPars overrides.
@@ -243,7 +245,7 @@ export function registerPylaiaTools(server: McpServer): void {
         testList: z.array(z.object({ docId: z.number().int(), pageId: z.number().int() })).optional().describe('Test page list'),
         testListFile: z.string().optional().describe('Absolute path to JSON file containing test page list array of {docId, pageId} objects. Example: /tmp/transkribus-training/test_list.json'),
         omitLinesByTag: z.array(z.string()).optional().describe('Tags of lines to omit from training'),
-        reverseText: z.boolean().optional().describe('Whether to reverse text direction'),
+        reverseText: z.boolean().optional().describe('Reverse the text of each line for right-to-left scripts; numbers stay as written'),
         imgType: z.string().optional().describe('Image version to train on: "orig" (server default) or "compressed"'),
         customAbbrevsTraining: z.boolean().optional().describe('Enable custom abbreviations training'),
         customTagTraining: z.boolean().optional().describe('Enable custom tag training'),
