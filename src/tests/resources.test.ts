@@ -48,13 +48,14 @@ describe('reference resource — module content', () => {
     expect(REFERENCE_MD).not.toContain('out of scope');
   });
 
-  it('REFERENCE_MD flags retiring stored-document recognition (#103)', () => {
-    expect(REFERENCE_MD).toContain('https://docs.transkribus.org/compatibility#text-recognition-on-stored-documents');
+  it('REFERENCE_MD flags the announced retirement of stored-document recognition (#103, #139)', () => {
+    expect(REFERENCE_MD).not.toContain('docs.transkribus.org/compatibility');
+    expect(REFERENCE_MD).toContain('https://docs.transkribus.org/documents/recognise-stored-page');
     expect(REFERENCE_MD).toContain('https://docs.transkribus.org/processing/text-recognition');
     expect(REFERENCE_MD).toContain('transkribus_recog_run_trhtr');
     expect(REFERENCE_MD).toContain('transkribus_pylaia_recognize');
     expect(REFERENCE_MD).toContain('not written to stored collection pages');
-    expect(REFERENCE_MD).toContain('No date has been announced');
+    expect(REFERENCE_MD).toContain('the announcement is no longer');
   });
 
   it('REFERENCE_URI is the stable reference scheme', () => {

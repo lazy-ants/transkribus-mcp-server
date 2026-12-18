@@ -287,18 +287,20 @@ as data; the server requests only the selected backend's documented paths.
   MIME type and signature, and do not follow redirects. HTTP 404 means no result is available.
 
 These two tools are advertised only with v2 selected. The [job guide](https://docs.transkribus.org/processing/how-jobs-work)
-describes lifecycle, links, and retention; the [compatibility guide](https://docs.transkribus.org/compatibility)
-documents the Developer Platform's existing `/v2/processes` contract.
+describes lifecycle, links, and retention.
 
-## Retiring: text recognition on stored documents
+## Stored-document text recognition: retirement announced
 
-Transkribus is [retiring text recognition on documents stored in a collection](https://docs.transkribus.org/compatibility#text-recognition-on-stored-documents):
+Transkribus announced that it would retire text recognition on documents stored in a collection:
 TrHtr recognition (`POST /recognition/{collId}/{modelId}/trhtr`) and PyLaia decoding
-(`POST /pylaia/{collId}/{modelId}/recognition`). Two tools send these requests:
-`transkribus_recog_run_trhtr` and `transkribus_pylaia_recognize`. Their titles and
-descriptions mark them as retiring. No retirement date has been announced, and the live
-TrpServer API still serves both, so the tools keep their names, inputs and requests.
-Do not build new automations on them.
+(`POST /pylaia/{collId}/{modelId}/recognition`). It gave no date, and the announcement is no
+longer published (checked on 2026-12-18). Two tools send these requests:
+`transkribus_recog_run_trhtr` and `transkribus_pylaia_recognize`.
+
+TrpServer 4.70.0 still lists both routes, so the tools keep their names, inputs and requests. The
+vendor's [REST reference](https://docs.transkribus.org/reference/transkribus-rest) does not
+include them, and says that operations it does not list can change without notice. Do not build
+new automations on them.
 
 For new work, use the [single-image Processing workflow](https://docs.transkribus.org/processing/text-recognition)
 through the `transkribus_processing_*` tools (in the full server and
@@ -307,15 +309,16 @@ through the `transkribus_processing_*` tools (in the full server and
 - You submit one image per job, as base64 or a public URL, and get the result back as
   PAGE or ALTO XML.
 - The result is not written to a stored collection page. Saving it to a page is a
-  separate step.
+  separate step; the vendor guide
+  [Recognise a stored page](https://docs.transkribus.org/documents/recognise-stored-page)
+  describes the whole sequence.
 - v1 stays the default backend, and v2 stays opt-in (see above).
 
 The server never reroutes a stored-document call to Processing and never resubmits a
 request on its own, because each submission can consume credits.
 
-The retirement covers only this recognition. Collections, documents with upload and
-export, layout analysis, models including PyLaia model training, and search stay on the
-REST API.
+The announcement covered only this recognition, not layout analysis, model training or the rest
+of the REST API.
 
 ## Entry Points
 

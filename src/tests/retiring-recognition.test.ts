@@ -6,10 +6,11 @@ import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 
 import { registerAll, fullEntry, transcriptionEntry, type ToolRegistrar } from '../entries.js';
 
-// Transkribus is retiring text recognition on stored collection documents (#103).
-// The wording is spelled out here rather than imported from the tool modules, so
-// the test fails if the notice disappears from discovery.
-const NOTICE_URL = 'https://docs.transkribus.org/compatibility#text-recognition-on-stored-documents';
+// Transkribus announced the retirement of text recognition on stored collection
+// documents (#103) and later took the announcement down (#139). The wording is
+// spelled out here rather than imported from the tool modules, so the test fails if
+// the notice disappears from discovery.
+const NOTICE = 'Transkribus announced the retirement of stored-document recognition without a date and no longer publishes that announcement';
 const RETIRING_TOOLS = ['transkribus_pylaia_recognize', 'transkribus_recog_run_trhtr'];
 
 const open: Array<{ close(): Promise<void> }> = [];
@@ -24,7 +25,7 @@ async function listTools(entry: readonly ToolRegistrar[]): Promise<Tool[]> {
   return (await client.listTools()).tools;
 }
 
-describe('retiring stored-document recognition in tool discovery (#103)', () => {
+describe('announced retirement of stored-document recognition in tool discovery (#103, #139)', () => {
   beforeEach(() => vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', 'v1'));
   afterEach(async () => {
     vi.unstubAllEnvs();
@@ -37,19 +38,18 @@ describe('retiring stored-document recognition in tool discovery (#103)', () => 
   ] as const)('flags exactly the TrHtr and PyLaia recognition tools in the %s entry', async (_name, entry) => {
     const tools = await listTools(entry);
     const flagged = tools
-      .filter((tool) => tool.description?.includes(NOTICE_URL))
+      .filter((tool) => tool.description?.includes(NOTICE))
       .map((tool) => tool.name)
       .sort();
     expect(flagged).toEqual(RETIRING_TOOLS);
 
     for (const name of RETIRING_TOOLS) {
       const tool = tools.find((candidate) => candidate.name === name)!;
-      expect(tool.title).toMatch(/\(Retiring\)$/);
+      expect(tool.title).toMatch(/\(Retirement Announced\)$/);
       expect(tool.description).toContain('document stored in a collection');
-      expect(tool.description).toContain('retiring stored-document recognition');
-      expect(tool.description).toContain('no date announced');
-      expect(tool.description).toContain('avoid it in new automations');
+      expect(tool.description).toContain('prefer single-image Processing jobs in new automations');
     }
+    expect(tools.filter((tool) => tool.description?.includes('docs.transkribus.org/compatibility'))).toEqual([]);
   });
 
   it('keeps the TrHtr and PyLaia inputs unchanged', async () => {

@@ -55,9 +55,17 @@ Processing v2.
   tools were never seen working. The `datasetId` and `datasetVersionId` filters of
   `transkribus_model_get_by_type` are a TrpServer feature and stay (#139).
 - `transkribus_credit_preview_costs`. Transkribus withdrew the Credits API documentation on
-  2026-12-14, and the host answers 503 to every request. The tool was never seen working.
-  There is no replacement; the account balance is in the Transkribus app. The TrpServer tool
-  `transkribus_credit_get_costs` stays (#139).
+  2026-12-14, and the host answered 503 to every check on 2026-12-18. The tool was never seen
+  working. There is no replacement; the account balance is in the Transkribus app. The
+  TrpServer tool `transkribus_credit_get_costs` stays (#139).
+
+### Changed
+
+- `transkribus_recog_run_trhtr` and `transkribus_pylaia_recognize` say that the retirement of
+  stored-document recognition was announced and that Transkribus no longer publishes the
+  announcement. The dead link to it is gone from both descriptions, the README and the API
+  reference resource. The README and the resource link the vendor guide "Recognise a stored
+  page" instead. Names, inputs and requests are unchanged (#139).
 
 ### Fixed
 
