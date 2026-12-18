@@ -15,15 +15,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `content: "full"` on `transkribus_processing_get_status` and, with v2,
   `transkribus_processing_longpoll` returns the job's `content` as lossless `page-full/1` JSON
   (tables and cells, non-text and nested regions, confidence values, reading order, page
-  metadata). Such a result can be sent back unchanged as the `content` of a new job on the same
-  image. Without the parameter, requests and responses are unchanged (#128).
+  metadata). Such a result can be sent back as the `content` of a new job on the same image,
+  within the API's input rules. Without the parameter, requests and responses are unchanged
+  (#128).
 
 ### Removed
 
 - `lineDetection.textRegionClusteringType` is gone from the
   `transkribus_processing_submit_image` schema. Transkribus API 2.0.0 does not allow the field.
-  A client that still passes it gets it dropped, as with any unknown field, so the request stays
-  valid (#128).
+  A call that still passes it is refused with an error naming the field, before a job is
+  submitted (#128).
 
 ### Fixed
 

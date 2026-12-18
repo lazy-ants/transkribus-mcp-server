@@ -284,19 +284,21 @@ These apply to both Processing backends and follow the published
   (`PageFullContent`): tables with their cells, non-text and nested regions, region types,
   confidence values, reading order, page size and metadata. Without it, the response is unchanged.
 - **Layout input**: `content` on `transkribus_processing_submit_image` takes the standard regions
-  and lines, or a `page-full/1` result of an earlier job on the same image, sent unchanged. The
-  API limits that input to 5 MB, 4000 regions, 2500 cells per table, 5000 lines per region and
-  200 words per line, and answers HTTP 400 when a rule is broken.
+  and lines, or a `page-full/1` result of an earlier job on the same image. The API limits that
+  input to 5 MB, 4000 regions, 2500 cells per table, 5000 lines per region, 200 words per line and
+  20 TextEquivs, and answers HTTP 400 when a rule is broken. That includes some of its own
+  results, for example one with negative coordinates.
 - **Line detection**: `config.lineDetection` takes `modelId`, `minimalBaselineLength`,
   `baselineAccuracyThreshold`, `maxDistForMerging` and `numTextRegions`. The API no longer allows
-  `textRegionClusteringType`; the server does not send it.
+  `textRegionClusteringType`, so a call that passes it is refused before a job is submitted.
 
 ### Optional Processing v2 beta
 
 Set `TRANSKRIBUS_PROCESSING_BACKEND=v2` in the MCP server's environment before
 starting it. The default is `v1`; invalid values fail configuration. v2 uses
 the documented staging host `https://api-staging.transkribus.org/v2`, with the
-same OIDC credentials and PAGE/ALTO XML operations as v1. This selection affects
+same OIDC credentials and PAGE/ALTO XML operations as v1. Despite the host name,
+[jobs there are real and use credits](https://docs.transkribus.org/changelog). This selection affects
 the Processing tools in both the full server and `transkribus-mcp-processing`.
 
 | Backend | Job identifiers | Terminal statuses | Result retention | Tools |

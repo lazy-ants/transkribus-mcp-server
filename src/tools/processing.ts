@@ -28,7 +28,7 @@ const V2NumericProcessIdSchema = z.union([
 ]).pipe(NumericProcessIdSchema as z.ZodType<number, number | string>);
 type ProcessParams = { processId: number | string };
 
-const LineDetectionSchema = z
+const LineDetectionObjectSchema = z
   .object({
     modelId: intCoerce(z.number().int().positive())
       .optional()
@@ -48,6 +48,18 @@ const LineDetectionSchema = z
       .describe('Regions to build from detected lines: one -1, few 1.6, medium 1.0, many 0.4'),
   })
   .describe('Layout analysis settings. Omit to use the service defaults.');
+
+// z.object drops unknown keys silently. For a setting the API has withdrawn, that
+// would submit a paid job without the layout the caller asked for, so it is an error.
+const LineDetectionSchema = z.preprocess((value, ctx) => {
+  if (typeof value === 'object' && value !== null && 'textRegionClusteringType' in value) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'The Transkribus API no longer supports textRegionClusteringType; remove it',
+    });
+  }
+  return value;
+}, LineDetectionObjectSchema);
 
 const TextRecognitionSchema = z
   .object({
@@ -145,8 +157,9 @@ export function registerProcessingTools(server: McpServer): void {
           .record(z.string(), z.unknown())
           .optional()
           .describe(
-            'Existing regions and lines, or an unchanged page-full/1 result of an earlier job on the same image ' +
-            '(at most 5 MB, 4000 regions, 2500 cells per table). When lines are supplied, line detection is skipped.'
+            'Existing regions and lines, or a page-full/1 result of an earlier job on the same image ' +
+            '(at most 5 MB, 4000 regions, 2500 cells per table; negative coordinates are refused). ' +
+            'When lines are supplied, line detection is skipped.'
           ),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
