@@ -119,8 +119,8 @@ describe('reference resource — every shipped binary exposes it', () => {
 
 describe('Processing discovery — compiled full and split binaries', () => {
   it.each([
-    ['v1', 'dist/index.js', 304],
-    ['v1', 'dist/entry-processing.js', 4],
+    ['v1', 'dist/index.js', 306],
+    ['v1', 'dist/entry-processing.js', 6],
     ['v2', 'dist/index.js', 306],
     ['v2', 'dist/entry-processing.js', 6],
   ] as const)('%s %s advertises %s tools and matching backend guidance', async (backend, relPath, count) => {
@@ -140,10 +140,10 @@ describe('Processing discovery — compiled full and split binaries', () => {
       expect(tools).toHaveLength(count);
       const names = tools.map((tool) => tool.name);
       for (const name of ['transkribus_processing_longpoll', 'transkribus_processing_get_result_zip']) {
-        expect(names.includes(name)).toBe(backend === 'v2');
+        expect(names).toContain(name);
       }
       const status = tools.find((tool) => tool.name === 'transkribus_processing_get_status')!;
-      expect(status.description).toContain(backend === 'v2' ? '24 hours' : 'two days');
+      expect(status.description?.includes('24 hours')).toBe(backend === 'v2');
       expect(status.inputSchema.required).toContain('processId');
       const { contents } = await client.readResource({ uri: REFERENCE_URI });
       expect((contents[0] as { text: string }).text).toContain('TRANSKRIBUS_PROCESSING_BACKEND=v2');

@@ -28,6 +28,7 @@ vi.mock('axios', async (importOriginal) => {
 const UUID = '01927669-f207-7550-ba9f-05a14a5cb899';
 const V1 = 'https://transkribus.eu/processing/v1';
 const V2 = 'https://api-staging.transkribus.org/v2';
+const BACKENDS = [['v1', V1], ['v2', V2]] as const;
 const TOKEN_URL = 'https://account.readcoop.eu/auth/realms/readcoop/protocol/openid-connect/token';
 const ZIP = Buffer.from('504b0506000000000000000000000000000000000000', 'hex');
 let seen: WireConfig[];
@@ -86,18 +87,21 @@ afterEach(async () => {
 });
 
 describe('Processing backend selection and MCP discovery', () => {
-  it('defaults to v1 and preserves its four tools and numeric-ID contract', async () => {
+  it('defaults to v1 and states no retention period or v2 wording there', async () => {
     vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', undefined);
     expect((await service()).getProcessingBackend()).toBe('v1');
-    const client = await connect();
-    const { tools } = await client.listTools();
-    expect(tools).toHaveLength(4);
-    expect(tools.map((tool) => tool.name)).not.toContain('transkribus_processing_longpoll');
-    expect(tools.map((tool) => tool.name)).not.toContain('transkribus_processing_get_result_zip');
-    expect(tools.find((tool) => tool.name.endsWith('get_status'))?.description).toContain('two days');
-    const rejected = await client.callTool({ name: 'transkribus_processing_get_status', arguments: { processId: UUID } });
-    expect(rejected.isError).toBe(true);
-    expect(seen).toHaveLength(0);
+    const { tools } = await (await connect()).listTools();
+    expect(tools).toHaveLength(6);
+    for (const tool of tools) {
+      expect(tool.description, tool.name).not.toMatch(/two days|24 hours|\bv2\b/);
+    }
+  });
+
+  it('states the 24-hour retention of the v2 contract with v2 selected', async () => {
+    const { tools } = await (await connect()).listTools();
+    for (const name of ['get_status', 'longpoll', 'get_result_zip']) {
+      expect(tools.find((tool) => tool.name.endsWith(name))?.description, name).toContain('24 hours');
+    }
   });
 
   it.each(['', 'v3', 'V2', 'https://example.invalid'])('rejects invalid selection %j without network I/O', async (backend) => {
@@ -107,8 +111,12 @@ describe('Processing backend selection and MCP discovery', () => {
       .toThrow('TRANSKRIBUS_PROCESSING_BACKEND must be v1 or v2');
     expect(seen).toHaveLength(0);
   });
+});
 
-  it('publishes six v2 tools, required IDs, UUIDs and optional interval', async () => {
+describe.each(BACKENDS)('%s discovery and identifiers', (backend, baseURL) => {
+  beforeEach(() => vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', backend));
+
+  it('publishes six tools, required IDs, UUIDs and optional interval', async () => {
     const client = await connect();
     const { tools } = await client.listTools();
     expect(tools).toHaveLength(6);
@@ -132,15 +140,13 @@ describe('Processing backend selection and MCP discovery', () => {
     expect(poll.inputSchema.properties?.interval).toMatchObject({ description: expect.stringContaining('milliseconds') });
     const status = tools.find((tool) => tool.name.endsWith('get_status'))!;
     expect(status.description).toContain('CANCELLED');
-    expect(status.description).toContain('24 hours');
-    expect(status.description).not.toContain('two days');
   });
 
-  it.each([123, '123', UUID])('accepts documented v2 identifier %j through MCP', async (processId) => {
+  it.each([123, '123', UUID])('accepts documented identifier %j through MCP', async (processId) => {
     const client = await connect();
     const result = await client.callTool({ name: 'transkribus_processing_get_status', arguments: { processId } });
     expect(result.isError).not.toBe(true);
-    expect(`${seen[0].baseURL}${seen[0].url}`).toBe(`${V2}/processes/${processId}`);
+    expect(`${seen[0].baseURL}${seen[0].url}`).toBe(`${baseURL}/processes/${processId}`);
   });
 
   it.each([0, -1, 1.5, true, '', '../processes', 'not-a-uuid', '9007199254740993'])(
@@ -178,7 +184,7 @@ describe('Processing backend selection and MCP discovery', () => {
   });
 });
 
-describe.each([['v1', V1], ['v2', V2]])('%s preserved wire contracts', (backend, baseURL) => {
+describe.each(BACKENDS)('%s preserved wire contracts', (backend, baseURL) => {
   beforeEach(() => vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', backend));
 
   it('submits the compatible single-image JSON body using OIDC, without legacy cookies', async () => {
@@ -190,6 +196,9 @@ describe.each([['v1', V1], ['v2', V2]])('%s preserved wire contracts', (backend,
     const body = { config: { textRecognition: { htrId: 38230 } }, image: { base64: 'AAAA' } };
     const result = await client.callTool({ name: 'transkribus_processing_submit_image', arguments: body });
     expect(result.isError).not.toBe(true);
+    expect(result.structuredContent).toEqual({
+      processId: 123, status: 'CREATED', terminal: false, pollingAvailable: false, linksByRel: {},
+    });
     const grant = new URLSearchParams(String(seen[0].data));
     expect(seen[0].url).toBe(TOKEN_URL);
     expect(grant.get('grant_type')).toBe('password');
@@ -250,10 +259,11 @@ describe.each([['v1', V1], ['v2', V2]])('%s preserved wire contracts', (backend,
     expect(seen).toHaveLength(0);
   });
 
-  it.each(['page', 'alto'])('returns raw %s XML with the existing MIME contract', async (format) => {
+  it.each([
+    ['page', '123'], ['page', UUID], ['alto', '123'], ['alto', UUID],
+  ])('returns raw %s XML for identifier %j with the existing MIME contract', async (format, processId) => {
     adapter(async (config) => ok(config, `<?xml version="1.0"?><${format}/>`, 'application/xml'));
     const client = await connect();
-    const processId = backend === 'v2' ? UUID : '123';
     const result = await client.callTool({ name: `transkribus_processing_get_${format}_xml`, arguments: { processId } });
     expect(result.content).toEqual([{ type: 'text', text: `<?xml version="1.0"?><${format}/>` }]);
     expect(result.structuredContent).toBeUndefined();
@@ -297,13 +307,15 @@ describe.each([['v1', V1], ['v2', V2]])('%s preserved wire contracts', (backend,
   });
 });
 
-describe('v2 lifecycle and stable link relations', () => {
+describe.each(BACKENDS)('%s lifecycle and stable link relations', (backend, baseURL) => {
+  beforeEach(() => vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', backend));
+
   it.each(['CREATED', 'WAITING', 'RUNNING', 'FINISHED', 'FAILED', 'CANCELLED'])(
     'reports the %s state independently of an HTTP200 longpoll response', async (status) => {
       const links = [
-        { rel: 'self', href: `${V2}/processes/${UUID}`, title: 'Changed title' },
+        { rel: 'self', href: `${baseURL}/processes/${UUID}`, title: 'Changed title' },
         { rel: 'longpoll', href: 'https://untrusted.invalid/ignored', title: 'Result' },
-        { rel: 'result', href: `${V2}/processes/${UUID}/result`, title: 'Status Longpoll' },
+        { rel: 'result', href: `${baseURL}/processes/${UUID}/result`, title: 'Status Longpoll' },
       ];
       adapter(async (config) => ok(config, { processId: 123, status, links, content: { text: 'recognized' } }));
       const client = await connect();
@@ -315,7 +327,7 @@ describe('v2 lifecycle and stable link relations', () => {
         linksByRel: { self: links[0], longpoll: links[1], result: links[2] },
       });
       expect(seen).toHaveLength(1);
-      expect(`${seen[0].baseURL}${seen[0].url}`).toBe(`${V2}/processes/longpoll/${UUID}`);
+      expect(`${seen[0].baseURL}${seen[0].url}`).toBe(`${baseURL}/processes/longpoll/${UUID}`);
       expect(seen[0].params).toEqual({ interval: 500 });
     });
 
@@ -336,17 +348,18 @@ describe('v2 lifecycle and stable link relations', () => {
     expect(index.__proto__).toEqual(link);
   });
 
-  it('preserves the exact v1 response shape', async () => {
-    vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', 'v1');
-    const upstream = { processId: 123, status: 'FINISHED', config: {}, content: { text: 'old result' } };
+  it('keeps the API fields and adds lifecycle fields when a job has no links', async () => {
+    const upstream = { processId: 123, status: 'CANCELLED', config: {}, content: { text: 'old result' } };
     adapter(async (config) => ok(config, upstream));
     const client = await connect();
     expect((await client.callTool({ name: 'transkribus_processing_get_status', arguments: { processId: '123' } })).structuredContent)
-      .toEqual(upstream);
+      .toEqual({ ...upstream, terminal: true, pollingAvailable: false, linksByRel: {} });
   });
 });
 
-describe('v2 longpoll timeouts', () => {
+describe.each(BACKENDS)('%s longpoll timeouts', (backend) => {
+  beforeEach(() => vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', backend));
+
   it('omits interval when absent and reports HTTP408 as a successful timeout with unknown state', async () => {
     adapter((config) => fail(config, 408, { message: 'test-bearer secret', status: 'FINISHED' }));
     const client = await connect();
@@ -387,17 +400,11 @@ describe('v2 longpoll timeouts', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(seen).toHaveLength(1); // Aborted before the pending request can reach I/O.
   });
-
-  it('guards v2-only operations when called directly on v1', async () => {
-    vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', 'v1');
-    const { metagraphoLongpoll, metagraphoResultZip } = await service();
-    await expect(metagraphoLongpoll(123)).rejects.toThrow('requires TRANSKRIBUS_PROCESSING_BACKEND=v2');
-    await expect(metagraphoResultZip(123)).rejects.toThrow('requires TRANSKRIBUS_PROCESSING_BACKEND=v2');
-    expect(seen).toHaveLength(0);
-  });
 });
 
-describe('v2 ZIP result downloads', () => {
+describe.each(BACKENDS)('%s ZIP result downloads', (backend, baseURL) => {
+  beforeEach(() => vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', backend));
+
   it.each([123, UUID])('downloads identifier %j as a usable bounded base64 MCP result', async (processId) => {
     adapter(async (config) => ok(config, ZIP, 'Application/ZIP; charset=binary'));
     const client = await connect();
@@ -409,7 +416,7 @@ describe('v2 ZIP result downloads', () => {
     });
     const download = result.structuredContent as Record<string, unknown>;
     expect(Buffer.from(String(download.data), 'base64')).toEqual(ZIP);
-    expect(`${seen[0].baseURL}${seen[0].url}`).toBe(`${V2}/processes/${processId}/result`);
+    expect(`${seen[0].baseURL}${seen[0].url}`).toBe(`${baseURL}/processes/${processId}/result`);
     expect(seen[0]).toMatchObject({ responseType: 'arraybuffer', maxContentLength: 20 * 1024 * 1024, maxRedirects: 0 });
     expect(headers(seen[0]).Accept).toBe('application/zip');
     expect(headers(seen[0]).Authorization).toBe('Bearer test-bearer');

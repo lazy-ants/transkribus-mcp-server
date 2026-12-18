@@ -10,6 +10,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+The default Processing v1 backend now offers the same six tools as v2. 306 tools with either
+backend (v1 had 304).
+
+### Added
+
+- `transkribus_processing_longpoll` and `transkribus_processing_get_result_zip` work with the
+  default v1 backend. They were available only with `TRANSKRIBUS_PROCESSING_BACKEND=v2` (#127).
+- With v1, the Processing tools accept a job's UUID as `processId`, not only its number (#127).
+- With v1, submit and status results add `terminal`, `pollingAvailable` and `linksByRel` to the
+  API's fields, as v2 already did. `CANCELLED` counts as a terminal status (#127).
+
+### Fixed
+
+- The v1 tool descriptions and the README no longer say that results are kept for two days.
+  The current v1 contract does not state a period (#127).
+
 ## [5.1.0] — 2026-12-18
 
 Aligns the Processing tools with the published Transkribus API 2.0.0 contract. 304 tools by
