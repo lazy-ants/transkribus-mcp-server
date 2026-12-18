@@ -115,25 +115,6 @@ export function registerCreditTools(server: McpServer): void {
     })
   );
 
-  // 7. POST /credits/orders/{id}
-  server.registerTool(
-    'transkribus_credit_handle_order',
-    {
-      title: 'Handle Credit Order',
-      description: 'Process a credit order by ID.',
-      inputSchema: z.object({
-        id: IdSchema,
-        status: z.string().optional().describe('Order status'),
-        paymentMethod: z.string().optional().describe('Payment method'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { id, ...body } = params;
-      return transkribusRequest('POST', `/credits/orders/${id}`, body);
-    })
-  );
-
   // 8. GET /credits/products
   server.registerTool(
     'transkribus_credit_get_products',

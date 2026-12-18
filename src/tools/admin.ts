@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { transkribusRequest } from '../services/transkribus.js';
 import { handleToolRequest } from '../helpers.js';
-import { IdSchema, PathSegmentSchema, UserIdSchema, pathSeg } from '../schemas/common.js';
+import { PathSegmentSchema, UserIdSchema, pathSeg } from '../schemas/common.js';
 
 export function registerAdminTools(server: McpServer): void {
   // 1. POST /admin/index/models
@@ -30,59 +30,6 @@ export function registerAdminTools(server: McpServer): void {
     },
     handleToolRequest(async () => {
       return transkribusRequest('GET', '/admin/listActiveSessions');
-    })
-  );
-
-  // 3. POST /admin/moveFieldModel
-  server.registerTool(
-    'transkribus_admin_move_field_model',
-    {
-      title: 'Move Field Model',
-      description: 'Move a field recognition model to a different directory.',
-      inputSchema: z.object({
-        modelName: z.string().describe('Field model name to move'),
-        path: z.string().optional().describe('Target directory path'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      return transkribusRequest('POST', '/admin/moveFieldModel', undefined, params);
-    })
-  );
-
-  // 4. POST /admin/moveTableModel
-  server.registerTool(
-    'transkribus_admin_move_table_model',
-    {
-      title: 'Move Table Model',
-      description: 'Move a table recognition model to a different directory.',
-      inputSchema: z.object({
-        modelName: z.string().describe('Table model name to move'),
-        path: z.string().optional().describe('Target directory path'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      return transkribusRequest('POST', '/admin/moveTableModel', undefined, params);
-    })
-  );
-
-  // GOTCHA: WADL nested JAX-RS resources — @Path("/admin") + @Path("jobLog/{id}") = /admin/jobLog/{id}, NOT /adminjobLog/{id}.
-  // 5. GET /admin/jobLog/{id}
-  server.registerTool(
-    'transkribus_admin_get_job_log',
-    {
-      title: 'Get Job Log',
-      description: 'Retrieve the log output for a specific job.',
-      inputSchema: z.object({
-        id: IdSchema,
-        db: z.string().optional().describe('Database identifier'),
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { id, ...query } = params;
-      return transkribusRequest('GET', `/admin/jobLog/${id}`, undefined, query);
     })
   );
 

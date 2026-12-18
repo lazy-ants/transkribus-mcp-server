@@ -98,7 +98,7 @@ export const REFERENCE_MD: string = [
   '  numeric ID schemas coerce them.',
   '- Responses are JSON; object results also surface as `structuredContent`.',
   '',
-  'See the README for the full tool list: 304 tools by default, 306 with v2,',
+  'See the README for the full tool list: 293 tools by default, 295 with v2,',
   'across 24 domains and 9 entry points.',
   '',
 ].join('\n');

@@ -25,28 +25,6 @@ export function registerSearchTools(server: McpServer): void {
     handleToolRequest(async (params) => transkribusRequest('GET', '/search/fulltext', undefined, params))
   );
 
-  // 2. GET /search/keyword
-  server.registerTool(
-    'transkribus_search_keyword',
-    {
-      title: 'Keyword Search',
-      description: 'Search for documents matching a keyword.',
-      inputSchema: z.object({
-        query: z.string().describe('Keyword search query'),
-        collId: z.number().int().optional().describe('Limit search to a specific collection ID'),
-        start: z.number().int().optional().describe('Start offset'),
-        rows: z.number().int().optional().describe('Number of results'),
-        probL: z.number().optional().describe('Lower probability threshold'),
-        probH: z.number().optional().describe('Upper probability threshold'),
-        filter: z.string().optional().describe('Filter string'),
-        fuzzy: z.number().int().optional().describe('Fuzzy matching level'),
-        sorting: z.string().optional().describe('Sorting mode'),
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => transkribusRequest('GET', '/search/keyword', undefined, params))
-  );
-
   // 3. POST /search/replace
   server.registerTool(
     'transkribus_search_replace',
