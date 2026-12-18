@@ -85,11 +85,11 @@ export function registerCollectionPageTools(server: McpServer): void {
         moveToDocId: intCoerce(z.number().int()).optional().describe('Target document ID to move the page to'),
         nrIsPageId: z.boolean().optional().describe('Treat page nr as page ID (default false)'),
       }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     handleToolRequest(async (params) => {
-      const { collId, id, page, ...body } = params;
-      return transkribusRequest('POST', `/collections/${collId}/${id}/${page}`, body);
+      const { collId, id, page, ...query } = params;
+      return transkribusRequest('POST', `/collections/${collId}/${id}/${page}`, undefined, query);
     })
   );
 
