@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.1.0] — 2026-12-18
+
+Aligns the Processing tools with the published Transkribus API 2.0.0 contract. 304 tools by
+default, 306 with Processing v2, as before.
+
 ### Added
 
 - `content: "full"` on `transkribus_processing_get_status` and, with v2,
@@ -663,6 +668,7 @@ identical to 3.0.0.
 - Initial release under MIT (`io.github.lazyants/transkribus` MCP Registry
   descriptor only; npm package version was `1.0.0`).
 
+[5.1.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v5.1.0
 [5.0.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v5.0.0
 [4.2.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v4.2.0
 [4.1.1]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v4.1.1
