@@ -13,7 +13,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 export const REFERENCE_MD: string = [
   '# Transkribus MCP — API Reference',
   '',
-  '**API scope:** This server covers three separate Transkribus APIs:',
+  '**API scope:** This server covers two separate Transkribus APIs:',
   '',
   '- The legacy TrpServer REST API (base `https://transkribus.eu/TrpServer/rest`),',
   '  session-based or with an opt-in OAuth2 access token, covering collections,',
@@ -23,9 +23,6 @@ export const REFERENCE_MD: string = [
   '  Platform v2 beta with `TRANSKRIBUS_PROCESSING_BACKEND=v2` for six tools at',
   '  `https://api-staging.transkribus.org/v2` (the published staging backend).',
   '  Both use OIDC bearer auth via `account.readcoop.eu`.',
-  '- The Credits API at `https://api-credit.transkribus.org`, with the same OIDC bearer:',
-  '  one read-only tool previews how a job would draw credits from the team, scholar',
-  '  and top-up pools (GET /costs). The response is returned unchanged.',
   '',
   'v1 remains the default; production v2 availability has not been confirmed.',
   'Both backends require `config.textRecognition.htrId` for text recognition.',
@@ -41,8 +38,8 @@ export const REFERENCE_MD: string = [
   '- Processing API: the SAME `TRANSKRIBUS_USER` + `TRANSKRIBUS_PASSWORD` are',
   '  exchanged for an OIDC bearer token (READCOOP SSO password grant, client',
   '  `processing-api-client`), refreshed automatically. `TRANSKRIBUS_ACCESS_TOKEN`',
-  '  supplies a token directly and skips the exchange. The Credits cost preview uses the',
-  '  same token. These OIDC credentials come from the environment only, not the OS keyring.',
+  '  supplies a token directly and skips the exchange. These OIDC credentials come from',
+  '  the environment only, not the OS keyring.',
   '',
   '## Domains and key endpoints',
   '',
@@ -91,7 +88,7 @@ export const REFERENCE_MD: string = [
   '  numeric ID schemas coerce them.',
   '- Responses are JSON; object results also surface as `structuredContent`.',
   '',
-  'See the README for the full tool list: 280 tools by default, 282 with v2,',
+  'See the README for the full tool list: 279 tools by default, 281 with v2,',
   'across 23 domains and 9 entry points.',
   '',
 ].join('\n');
@@ -112,7 +109,7 @@ export function registerReferenceResource(server: McpServer): void {
     {
       title: 'Transkribus API Reference',
       description:
-        'Quick reference for Transkribus REST, Processing and Credits APIs, including optional v2 beta selection.',
+        'Quick reference for Transkribus REST and Processing APIs, including optional v2 beta selection.',
       mimeType: 'text/markdown',
     },
     (uri) => ({

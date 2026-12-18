@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.lazyants/transkribus",
-  "description": "Transkribus REST, Processing and Credits APIs — collections, HTR/OCR; optional v2 beta.",
+  "description": "Transkribus REST and Processing APIs — collections, HTR/OCR; default v1, optional v2 beta.",
   "repository": {
     "url": "https://github.com/lazyants/transkribus-mcp-server",
     "source": "github"
@@ -20,12 +20,12 @@
       "environmentVariables": [
         {
           "name": "TRANSKRIBUS_USER",
-          "description": "Account email; use with TRANSKRIBUS_PASSWORD when credentials are absent from the OS keyring, and for the Processing and Credits APIs unless TRANSKRIBUS_ACCESS_TOKEN is set.",
+          "description": "Account email; use with TRANSKRIBUS_PASSWORD when credentials are absent from the OS keyring, and for the Processing API unless TRANSKRIBUS_ACCESS_TOKEN is set.",
           "isRequired": false
         },
         {
           "name": "TRANSKRIBUS_PASSWORD",
-          "description": "Account password; use with TRANSKRIBUS_USER when credentials are absent from the OS keyring, and for the Processing and Credits APIs unless TRANSKRIBUS_ACCESS_TOKEN is set.",
+          "description": "Account password; use with TRANSKRIBUS_USER when credentials are absent from the OS keyring, and for the Processing API unless TRANSKRIBUS_ACCESS_TOKEN is set.",
           "isRequired": false,
           "isSecret": true
         },
@@ -43,7 +43,7 @@
         },
         {
           "name": "TRANSKRIBUS_ACCESS_TOKEN",
-          "description": "OIDC bearer token for the Processing and Credits APIs; an alternative to account credentials.",
+          "description": "OIDC bearer token for the Processing API; an alternative to account credentials.",
           "isRequired": false,
           "isSecret": true
         },

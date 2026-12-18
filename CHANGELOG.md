@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Breaking: 24 tools are removed (see Removed): 21 that call routes TrpServer does not have, and
-three for a service that Transkribus no longer documents. 280 tools by default, 282 with
+Breaking: 25 tools are removed (see Removed): 21 that call routes TrpServer does not have, and
+four for services that Transkribus no longer documents. 279 tools by default, 281 with
 Processing v2.
 
 ### Removed
@@ -54,6 +54,10 @@ Processing v2.
   2026-12-14, and the host answers 404 to `GET /v1/datasets`, also with a valid login. The
   tools were never seen working. The `datasetId` and `datasetVersionId` filters of
   `transkribus_model_get_by_type` are a TrpServer feature and stay (#139).
+- `transkribus_credit_preview_costs`. Transkribus withdrew the Credits API documentation on
+  2026-12-14, and the host answers 503 to every request. The tool was never seen working.
+  There is no replacement; the account balance is in the Transkribus app. The TrpServer tool
+  `transkribus_credit_get_costs` stays (#139).
 
 ### Fixed
 

@@ -118,6 +118,7 @@ describe('Metagrapho (Processing API) client', () => {
 
     const tokenCall = seen.find(isTokenRequest);
     expect(tokenCall, 'no token request was made').toBeDefined();
+    expect((tokenCall!.headers as Record<string, unknown>)['Authorization']).toBeUndefined();
     const body = new URLSearchParams(String(tokenCall!.data));
     expect(body.get('grant_type')).toBe('password');
     expect(body.get('client_id')).toBe('processing-api-client');
@@ -128,6 +129,23 @@ describe('Metagrapho (Processing API) client', () => {
     const headers = apiCall.headers as Record<string, unknown>;
     expect(headers['Authorization']).toBe('Bearer access-1');
     expect(fullUrl(apiCall)).toBe('https://transkribus.eu/processing/v1/processes/1');
+  });
+
+  it('asks for credentials without sending anything when none are configured', async () => {
+    delete process.env.TRANSKRIBUS_USER;
+    delete process.env.TRANSKRIBUS_PASSWORD;
+    const seen: Record<string, unknown>[] = [];
+    setAdapter(async (cfg) => {
+      seen.push(cfg);
+      return ok(cfg, TOKEN_OK);
+    });
+
+    const { metagraphoRequest } = await importService();
+    await expect(metagraphoRequest('GET', '/processes/1')).rejects.toThrow(
+      'TRANSKRIBUS_USER and TRANSKRIBUS_PASSWORD environment variables are required ' +
+        'for the Transkribus Processing API, or set TRANSKRIBUS_ACCESS_TOKEN directly.'
+    );
+    expect(seen).toHaveLength(0);
   });
 
   it('honours TRANSKRIBUS_ACCESS_TOKEN and performs no token exchange', async () => {
@@ -365,7 +383,7 @@ describe('Metagrapho errors never carry credentials', () => {
     );
 
     assertAbsent(err, PASSWORD, 'password');
-    expect((err as Error).message).toContain('HTTP 400');
+    expect((err as Error).message).toBe('Transkribus OIDC authentication failed: HTTP 400');
   });
 
   it('drops a refresh token echoed back by the token endpoint', async () => {

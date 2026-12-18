@@ -4,13 +4,12 @@
 
 MCP server for the [Transkribus REST API](https://transkribus.eu/). Manage collections, documents, HTR/OCR recognition, models, and more through the Model Context Protocol.
 
-**280 tools by default**, or **282 with Processing v2**, across 23 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
+**279 tools by default**, or **281 with Processing v2**, across 23 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
 
-> **API scope:** This server covers **three** Transkribus APIs:
+> **API scope:** This server covers **two** Transkribus APIs:
 >
 > - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based, or with an [OAuth2 access token](#trpserver-oauth2-access-token-opt-in) you supply — 275 tools;
-> - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 4 `transkribus_processing_*` tools with the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`), or 6 with the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`);
-> - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools.
+> - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 4 `transkribus_processing_*` tools with the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`), or 6 with the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`).
 >
 > v2 requires explicit selection. Its [published OpenAPI](https://api-staging.transkribus.org/v2/openapi.json) names a staging server; production v2 availability has not been confirmed. Both backends take `config.textRecognition.htrId`.
 
@@ -209,8 +208,8 @@ for TrpServer. A redirect to any other origin drops the header. When TrpServer r
 (invalid or expired), the tool fails with an error naming this variable; the server does not fall
 back to legacy login. The value is trimmed; an empty or whitespace-only value counts as unset,
 and a value containing spaces or characters outside printable ASCII is refused before any request. The
-Processing and Credits APIs are not affected: they keep using `TRANSKRIBUS_ACCESS_TOKEN`
-or the user name and password.
+Processing API is not affected: it keeps using `TRANSKRIBUS_ACCESS_TOKEN` or the user name and
+password.
 
 Get a token as described in the vendor's [Authentication guide](https://docs.transkribus.org/start/auth)
 (password grant, client `processing-api-client`). **The server does not refresh it.** Such a
@@ -218,11 +217,10 @@ token was valid for 5 minutes when measured (`expires_in: 300`, 2026-12-13); aft
 fail until you restart the server with a new token. For a long-running setup, use a user name and
 password instead.
 
-### Processing and Credits API credentials
+### Processing API credentials
 
-The `transkribus_processing_*` tools and `transkribus_credit_preview_costs` talk to
-services with a different auth scheme. They exchange `TRANSKRIBUS_USER` +
-`TRANSKRIBUS_PASSWORD` for an OIDC bearer token (READCOOP SSO password grant, client
+The `transkribus_processing_*` tools talk to a service with a different auth scheme. They
+exchange `TRANSKRIBUS_USER` + `TRANSKRIBUS_PASSWORD` for an OIDC bearer token (READCOOP SSO password grant, client
 `processing-api-client`) and refresh it automatically. `TRANSKRIBUS_SESSION_ID` does not
 apply to them. They read the account from the environment variables only, never from the
 OS keyring: if your credentials are in the keyring, also set `TRANSKRIBUS_USER` and
@@ -234,17 +232,6 @@ Two optional overrides:
 export TRANSKRIBUS_ACCESS_TOKEN=your-bearer-token       # skip the token exchange entirely
 export TRANSKRIBUS_PROCESSING_CLIENT_ID=custom-client   # non-default OIDC client
 ```
-
-### Previewing a job's credit cost
-
-`transkribus_credit_preview_costs` calls `GET /costs` on the Credits API and returns the
-vendor's breakdown across the team, scholar and top-up pools unchanged. Pass
-`nrOfPages`, `modelType`, `provider` and `docType` (`0` or `1`); the Credits API
-documents no value list for `modelType` and `provider`. Passing both `colId` and
-`modelId` can enable the collection-aware legacy pricing; `source` in the response, when
-present, says which path answered (`legacy`, `local` or `local-fallback`). `credits`
-restricts the pool to `USER_ONLY` or `COLLECTION_ONLY`; leave it out for the upstream
-default. The preview spends no credits, and the server calls no other Credits API route.
 
 ### Processing input and result formats
 
@@ -334,9 +321,9 @@ REST API.
 
 | Command | Domains | Tools |
 |---|---|---|
-| `transkribus-mcp-server` | All 23 domains | 280 (282 with v2) |
+| `transkribus-mcp-server` | All 23 domains | 279 (281 with v2) |
 | `transkribus-mcp-collections` | Auth, Collections (core/docs/pages/users/crowd/editdecl/credits/stats/labels/activity/tags) | 121 |
-| `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 59 |
+| `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 58 |
 | `transkribus-mcp-transcription` | Auth, Recognition, Layout Analysis, PyLaia, P2PaLA, DU | 45 |
 | `transkribus-mcp-users` | Auth, Users, Crowdsourcing, eLearning | 29 |
 | `transkribus-mcp-models` | Auth, Models | 18 |
