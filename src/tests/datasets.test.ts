@@ -310,12 +310,19 @@ describe('Dataset tools — shared OIDC token errors', () => {
 
 describe('429 exhaustion names the API it came from', () => {
   it.each([
-    ['Processing API', (s: Awaited<ReturnType<typeof service>>) => s.metagraphoRequest('GET', '/processes/1')],
-    ['Dataset API', (s: Awaited<ReturnType<typeof service>>) => s.datasetGet('/v1/datasets')],
-  ])('%s', async (label, call) => {
+    [
+      'Processing API request failed: HTTP 429. The account has no credits left, or a usage limit applies. ' +
+        'Check the balance in the Transkribus app. If there are credits, wait at least a minute before the next job.',
+      (s: Awaited<ReturnType<typeof service>>) => s.metagraphoRequest('GET', '/processes/1'),
+    ],
+    [
+      'Dataset API request failed: rate limited after maximum retries',
+      (s: Awaited<ReturnType<typeof service>>) => s.datasetGet('/v1/datasets'),
+    ],
+  ])('%s', async (message, call) => {
     adapter(async (config) => fail(config, 429, {}, { 'retry-after': '0' }));
     const err = await call(await service()).catch((e: unknown) => e);
     expect(apiCalls()).toHaveLength(MAX_RETRIES + 1);
-    expect((err as Error).message).toBe(`${label} request failed: rate limited after maximum retries`);
+    expect((err as Error).message).toBe(message);
   });
 });

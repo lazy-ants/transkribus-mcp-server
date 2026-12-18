@@ -20,9 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `NEW`, `IN_PROGRESS`, `DONE`, `FINAL` and `GT` (#136).
 - `transkribus_page_assign_plaintext` sends `text` itself as UTF-8 `text/plain` instead of a
   `{ "text": … }` JSON object (#136).
-
-Both requests are checked against the published TrpServer 4.70.0 contract and a local test
-server. They were not tested live: no transcript was written to a Transkribus account.
+  This and the `transkribus_page_post_transcript` fix are checked against the published
+  TrpServer 4.70.0 contract and a local test server. They were not tested live: no transcript
+  was written to a Transkribus account.
+- HTTP 429 from the Processing API is no longer reported as rate limiting only. The error now
+  says that the account has no credits left or that a usage limit applies, and to check the
+  balance. `transkribus_processing_submit_image` fails at once on a 429 instead of sending the
+  job again up to three times; read requests are still retried (#140).
 
 ## [5.1.0] — 2026-12-18
 
