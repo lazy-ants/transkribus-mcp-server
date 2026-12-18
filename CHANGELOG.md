@@ -23,6 +23,13 @@ The default Processing v1 backend now offers the same six tools as v2, so there 
 - With v1, submit and status results add `terminal`, `pollingAvailable` and `linksByRel` to the
   API's fields, as v2 already did. `CANCELLED` counts as a terminal status (#127).
 
+### Changed
+
+- The description of `image.imageUrl` on `transkribus_processing_submit_image` and the README
+  now say that the Transkribus documentation no longer lists image URLs. The field stays: both
+  live services still name it in their own contract, and v1 accepted a submission with it on
+  2026-12-18. No text recognition was run, and v2 was not sent an image URL (#134).
+
 ### Removed
 
 - Eleven tools that called routes TrpServer 4.70.0 no longer has. The routes were in the
