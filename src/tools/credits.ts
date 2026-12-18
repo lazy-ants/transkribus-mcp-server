@@ -201,11 +201,12 @@ export function registerCreditTools(server: McpServer): void {
       title: 'Preview Job Cost by Credit Pool',
       description:
         'Preview how a job would draw credits from the team, scholar and top-up pools, using the ' +
-        'Transkribus Credits API with OIDC bearer auth. Returns the vendor breakdown unchanged, including source when present.',
+        'Credits API with OIDC bearer auth. Returns the vendor breakdown unchanged; Transkribus no longer documents ' +
+        'this API, so it can change without notice.',
       inputSchema: z.object({
         nrOfPages: intCoerce(z.number().int()).describe('Number of pages the job would process'),
-        modelType: z.string().min(1).describe('Model type, passed to the Credits API as given'),
-        provider: z.string().min(1).describe('Model provider, passed to the Credits API as given'),
+        modelType: z.string().min(1).describe('Model type, for example text; passed to the Credits API as given'),
+        provider: z.string().min(1).describe('Model provider, for example PyLaia or TrHtr; passed to the Credits API as given'),
         docType: intCoerce(z.number().int().min(0).max(1)).describe('Document type: 0 or 1'),
         colId: CollIdSchema.optional().describe(
           'Legacy collection ID; with modelId, enables the collection-aware legacy preview'

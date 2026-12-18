@@ -32,7 +32,7 @@ async function connect(configure: (server: McpServer) => void): Promise<Client> 
 }
 
 describe('reference resource — module content', () => {
-  it('REFERENCE_MD documents the four APIs and optional v2 selection', () => {
+  it('REFERENCE_MD documents the three APIs and optional v2 selection', () => {
     expect(typeof REFERENCE_MD).toBe('string');
     expect(REFERENCE_MD.length).toBeGreaterThan(0);
     expect(REFERENCE_MD).toContain('# Transkribus MCP');
@@ -43,18 +43,20 @@ describe('reference resource — module content', () => {
     expect(REFERENCE_MD).toContain('https://api-staging.transkribus.org/v2');
     expect(REFERENCE_MD).toContain('24 hours after completion');
     expect(REFERENCE_MD).toContain('https://api-credit.transkribus.org');
-    expect(REFERENCE_MD).toContain('https://api-dataset.transkribus.org');
-    expect(REFERENCE_MD).toContain('282 tools across 24 domains');
+    expect(REFERENCE_MD).toContain('longer documents this API');
+    expect(REFERENCE_MD).not.toContain('api-dataset.transkribus.org');
+    expect(REFERENCE_MD).toContain('279 tools across 23 domains');
     expect(REFERENCE_MD).not.toContain('out of scope');
   });
 
-  it('REFERENCE_MD flags retiring stored-document recognition (#103)', () => {
-    expect(REFERENCE_MD).toContain('https://docs.transkribus.org/compatibility#text-recognition-on-stored-documents');
+  it('REFERENCE_MD flags the announced retirement of stored-document recognition (#103, #139)', () => {
+    expect(REFERENCE_MD).not.toContain('docs.transkribus.org/compatibility');
+    expect(REFERENCE_MD).toContain('https://docs.transkribus.org/documents/recognise-stored-page');
     expect(REFERENCE_MD).toContain('https://docs.transkribus.org/processing/text-recognition');
     expect(REFERENCE_MD).toContain('transkribus_recog_run_trhtr');
     expect(REFERENCE_MD).toContain('transkribus_pylaia_recognize');
     expect(REFERENCE_MD).toContain('not written to stored collection pages');
-    expect(REFERENCE_MD).toContain('No date has been announced');
+    expect(REFERENCE_MD).toContain('the announcement is no longer');
   });
 
   it('REFERENCE_URI is the stable reference scheme', () => {

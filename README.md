@@ -4,14 +4,13 @@
 
 MCP server for the [Transkribus REST API](https://transkribus.eu/). Manage collections, documents, HTR/OCR recognition, models, and more through the Model Context Protocol.
 
-**282 tools** across 24 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
+**279 tools** across 23 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
 
-> **API scope:** This server covers **four** Transkribus APIs:
+> **API scope:** This server covers **three** Transkribus APIs:
 >
 > - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based, or with an [OAuth2 access token](#trpserver-oauth2-access-token-opt-in) you supply — 272 tools;
 > - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 6 `transkribus_processing_*` tools on the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`) or the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`);
-> - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools;
-> - the **Dataset API** (`https://api-dataset.transkribus.org`), same OIDC bearer — 3 read-only `transkribus_dataset_*` tools that look up dataset and version IDs for model filters.
+> - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools. Transkribus no longer documents this API.
 >
 > v2 requires explicit selection. Its [published OpenAPI](https://api-staging.transkribus.org/v2/openapi.json) names a staging server; production v2 availability has not been confirmed. Both backends take `config.textRecognition.htrId`.
 
@@ -210,7 +209,7 @@ for TrpServer. A redirect to any other origin drops the header. When TrpServer r
 (invalid or expired), the tool fails with an error naming this variable; the server does not fall
 back to legacy login. The value is trimmed; an empty or whitespace-only value counts as unset,
 and a value containing spaces or characters outside printable ASCII is refused before any request. The
-Processing, Credits and Dataset APIs are not affected: they keep using `TRANSKRIBUS_ACCESS_TOKEN`
+Processing and Credits APIs are not affected: they keep using `TRANSKRIBUS_ACCESS_TOKEN`
 or the user name and password.
 
 Get a token as described in the vendor's [Authentication guide](https://docs.transkribus.org/start/auth)
@@ -219,10 +218,9 @@ token was valid for 5 minutes when measured (`expires_in: 300`, 2026-12-13); aft
 fail until you restart the server with a new token. For a long-running setup, use a user name and
 password instead.
 
-### Processing, Credits and Dataset API credentials
+### Processing and Credits API credentials
 
-The `transkribus_processing_*` tools, `transkribus_credit_preview_costs` and the
-`transkribus_dataset_*` tools talk to
+The `transkribus_processing_*` tools and `transkribus_credit_preview_costs` talk to
 services with a different auth scheme. They exchange `TRANSKRIBUS_USER` +
 `TRANSKRIBUS_PASSWORD` for an OIDC bearer token (READCOOP SSO password grant, client
 `processing-api-client`) and refresh it automatically. `TRANSKRIBUS_SESSION_ID` does not
@@ -241,36 +239,16 @@ export TRANSKRIBUS_PROCESSING_CLIENT_ID=custom-client   # non-default OIDC clien
 
 `transkribus_credit_preview_costs` calls `GET /costs` on the Credits API and returns the
 vendor's breakdown across the team, scholar and top-up pools unchanged. Pass
-`nrOfPages`, `modelType`, `provider` and `docType` (`0` or `1`); the Credits API
-documents no value list for `modelType` and `provider`. Passing both `colId` and
+`nrOfPages`, `modelType`, `provider` and `docType` (`0` or `1`). With `modelType` `text`, the
+API accepts the providers `PyLaia` and `TrHtr`; it answers HTTP 400 when it knows no price for
+a combination. Passing both `colId` and
 `modelId` can enable the collection-aware legacy pricing; `source` in the response, when
 present, says which path answered (`legacy`, `local` or `local-fallback`). `credits`
 restricts the pool to `USER_ONLY` or `COLLECTION_ONLY`; leave it out for the upstream
 default. The preview spends no credits, and the server calls no other Credits API route.
 
-### Dataset discovery
-
-Three read-only tools look up the dataset and version IDs that model discovery can filter by.
-They call the fixed host `https://api-dataset.transkribus.org` with the OIDC credentials above
-and return the vendor response unchanged; the
-[published OpenAPI](https://docs.transkribus.org/specs/dataset-api.json) documents no response
-schema for these routes.
-
-| Tool | Route | Input |
-|---|---|---|
-| `transkribus_dataset_list` | `GET /v1/datasets` | — |
-| `transkribus_dataset_list_versions` | `GET /v1/datasets/{id}/versions` | `datasetId` |
-| `transkribus_dataset_get_splits` | `GET /v1/datasets/{id}/versions/{vid}/splits` | `datasetId`, `datasetVersionId` |
-
-Pass each ID to these tools exactly as the Dataset API returns it. To find models trained on a
-dataset version, give the IDs to `transkribus_model_get_by_type`, for example
-`{ "type": "text", "datasetId": 42, "datasetVersionId": 7 }`. On the TrpServer side those two
-filters are positive int32 integers, so only positive numeric IDs apply; a non-numeric dataset
-ID such as `model_12` (the Dataset API's name for a model's own training data) cannot be passed
-to them.
-
-On 2026-12-13 the Dataset host answered HTTP 503 to every request, so these tools have been
-verified against the published contract only, not against the live service.
+Transkribus withdrew the documentation of this API on 2026-12-14. The call still worked on
+2026-12-18, but it can change or stop without notice.
 
 ### Processing input and result formats
 
@@ -333,18 +311,20 @@ v2 keeps results for 24 hours after completion. The v1 contract does not state h
 results are kept.
 
 The [job guide](https://docs.transkribus.org/processing/how-jobs-work)
-describes lifecycle, links, and retention; the [compatibility guide](https://docs.transkribus.org/compatibility)
-documents the Developer Platform's existing `/v2/processes` contract.
+describes lifecycle, links, and retention.
 
-## Retiring: text recognition on stored documents
+## Stored-document text recognition: retirement announced
 
-Transkribus is [retiring text recognition on documents stored in a collection](https://docs.transkribus.org/compatibility#text-recognition-on-stored-documents):
+Transkribus announced that it would retire text recognition on documents stored in a collection:
 TrHtr recognition (`POST /recognition/{collId}/{modelId}/trhtr`) and PyLaia decoding
-(`POST /pylaia/{collId}/{modelId}/recognition`). Two tools send these requests:
-`transkribus_recog_run_trhtr` and `transkribus_pylaia_recognize`. Their titles and
-descriptions mark them as retiring. No retirement date has been announced, and the live
-TrpServer API still serves both, so the tools keep their names, inputs and requests.
-Do not build new automations on them.
+(`POST /pylaia/{collId}/{modelId}/recognition`). It gave no date, and the announcement is no
+longer published (checked on 2026-12-18). Two tools send these requests:
+`transkribus_recog_run_trhtr` and `transkribus_pylaia_recognize`.
+
+TrpServer 4.70.0 still lists both routes, so the tools keep their names, inputs and requests. The
+vendor's [REST reference](https://docs.transkribus.org/reference/transkribus-rest) does not
+include them, and says that operations it does not list can change without notice. Do not build
+new automations on them.
 
 For new work, use the [single-image Processing workflow](https://docs.transkribus.org/processing/text-recognition)
 through the `transkribus_processing_*` tools (in the full server and
@@ -353,26 +333,27 @@ through the `transkribus_processing_*` tools (in the full server and
 - You submit one image per job, as base64 or a public URL, and get the result back as
   PAGE or ALTO XML.
 - The result is not written to a stored collection page. Saving it to a page is a
-  separate step.
+  separate step; the vendor guide
+  [Recognise a stored page](https://docs.transkribus.org/documents/recognise-stored-page)
+  describes the whole sequence.
 - v1 stays the default backend, and v2 stays opt-in (see above).
 
 The server never reroutes a stored-document call to Processing and never resubmits a
 request on its own, because each submission can consume credits.
 
-The retirement covers only this recognition. Collections, documents with upload and
-export, layout analysis, models including PyLaia model training, and search stay on the
-REST API.
+The announcement covered only this recognition, not layout analysis, model training or the rest
+of the REST API.
 
 ## Entry Points
 
 | Command | Domains | Tools |
 |---|---|---|
-| `transkribus-mcp-server` | All 24 domains | 282 |
+| `transkribus-mcp-server` | All 23 domains | 279 |
 | `transkribus-mcp-collections` | Auth, Collections (core/docs/pages/users/crowd/editdecl/credits/stats/labels/activity/tags) | 119 |
 | `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 58 |
 | `transkribus-mcp-transcription` | Auth, Recognition, Layout Analysis, PyLaia, P2PaLA, DU | 45 |
 | `transkribus-mcp-users` | Auth, Users, Crowdsourcing, eLearning | 29 |
-| `transkribus-mcp-models` | Auth, Models, Datasets | 21 |
+| `transkribus-mcp-models` | Auth, Models | 18 |
 | `transkribus-mcp-jobs` | Auth, Jobs, Actions | 19 |
 | `transkribus-mcp-search` | Auth, Search, KWS | 15 |
 | `transkribus-mcp-processing` | Processing — no legacy auth tools | 6 |

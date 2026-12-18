@@ -3,6 +3,7 @@ import axios, { AxiosError } from 'axios';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { MAX_RETRIES } from '../constants.js';
 
 // Same harness as processing-v2.test.ts: keep the real axios interceptors and
 // query serialization, replace only the network adapter.
@@ -107,6 +108,7 @@ describe('cost preview discovery', () => {
     expect(props.nrOfPages).toMatchObject({ type: 'integer' });
     expect(props.credits.enum).toEqual(['USER_ONLY', 'COLLECTION_ONLY']);
     expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    expect(tool.description).toContain('no longer documents this API');
   });
 
   it('keeps the legacy TrpServer cost tool and its inputs', async () => {
@@ -320,7 +322,27 @@ describe('cost preview errors', () => {
     vi.stubEnv('TRANSKRIBUS_PASSWORD', undefined);
     const result = await preview(REQUIRED);
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toContain('required for the Transkribus Processing, Credits and Dataset APIs');
+    expect(JSON.stringify(result.content)).toContain('required for the Transkribus Processing and Credits APIs');
     expect(seen).toHaveLength(0);
+  });
+});
+
+describe('429 exhaustion names the API it came from', () => {
+  type Service = typeof import('../services/metagrapho.js');
+  it.each([
+    [
+      'Processing API request failed: HTTP 429. The account has no credits left, or a usage limit applies. ' +
+        'Check the balance in the Transkribus app. If there are credits, wait at least a minute before the next job.',
+      (s: Service) => s.metagraphoRequest('GET', '/processes/1'),
+    ],
+    [
+      'Credits API request failed: rate limited after maximum retries',
+      (s: Service) => s.creditsCostPreview(REQUIRED),
+    ],
+  ])('%s', async (message, call) => {
+    adapter((config) => fail(config, 429, {}, { 'retry-after': '0' }));
+    const err = await call(await import('../services/metagrapho.js')).catch((e: unknown) => e);
+    expect(seen).toHaveLength(MAX_RETRIES + 1);
+    expect((err as Error).message).toBe(message);
   });
 });

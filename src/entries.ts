@@ -13,7 +13,6 @@ import { registerCollectionActivityTools } from './tools/collections-activity.js
 import { registerCollectionTagTools } from './tools/collections-tags.js';
 import { registerRecognitionTools } from './tools/recognition.js';
 import { registerModelTools } from './tools/models.js';
-import { registerDatasetTools } from './tools/datasets.js';
 import { registerSearchTools } from './tools/search.js';
 import { registerJobTools } from './tools/jobs.js';
 import { registerCreditTools } from './tools/credits.js';
@@ -68,14 +67,7 @@ export const transcriptionEntry: readonly ToolRegistrar[] = [
   registerDuTools,
 ];
 
-// The dataset tools sit beside the model tools because their IDs feed the model
-// filters. They authenticate with the Processing API's OIDC bearer token, not with
-// the legacy session that registerAuthTools manages.
-export const modelsEntry: readonly ToolRegistrar[] = [
-  registerAuthTools,
-  registerModelTools,
-  registerDatasetTools,
-];
+export const modelsEntry: readonly ToolRegistrar[] = [registerAuthTools, registerModelTools];
 
 export const searchEntry: readonly ToolRegistrar[] = [
   registerAuthTools,
