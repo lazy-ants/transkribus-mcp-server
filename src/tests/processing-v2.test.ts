@@ -217,23 +217,37 @@ describe.each([['v1', V1], ['v2', V2]])('%s preserved wire contracts', (backend,
     expect(seen).toHaveLength(2);
   });
 
-  it('never sends textRegionClusteringType and forwards page-full/1 content and data URIs unchanged', async () => {
+  it('forwards lineDetection, page-full/1 content and data URIs unchanged', async () => {
     const client = await connect();
-    const lineDetection = { modelId: 49272, numTextRegions: 1.6 };
+    const coords = { points: '0,0 10,0 10,10 0,10' };
     const body = {
-      config: { textRecognition: { htrId: 38230 }, lineDetection },
+      config: { textRecognition: { htrId: 38230 }, lineDetection: { modelId: 49272, numTextRegions: 1.6 } },
       image: { base64: 'data:image/png;base64,AAAA' },
-      content: { schema: 'page-full/1', regions: [{ type: 'TableRegion', id: 't1', cells: [{ row: 0, col: 0 }] }] },
+      content: {
+        schema: 'page-full/1',
+        regions: [{ kind: 'TableRegion', id: 't1', coords, cells: [{ id: 'c1', row: 0, col: 0, coords }] }],
+      },
     };
+    const result = await client.callTool({ name: 'transkribus_processing_submit_image', arguments: body });
+    expect(result.isError).not.toBe(true);
+    expect(JSON.parse(String(seen[0].data))).toEqual(body);
+  });
+
+  it('refuses the withdrawn textRegionClusteringType by name before a paid submit', async () => {
+    const client = await connect();
     const result = await client.callTool({
       name: 'transkribus_processing_submit_image',
       arguments: {
-        ...body,
-        config: { ...body.config, lineDetection: { ...lineDetection, textRegionClusteringType: 'mixed' } },
+        config: {
+          textRecognition: { htrId: 38230 },
+          lineDetection: { modelId: 49272, textRegionClusteringType: 'mixed' },
+        },
+        image: { base64: 'AAAA' },
       },
     });
-    expect(result.isError).not.toBe(true);
-    expect(JSON.parse(String(seen[0].data))).toEqual(body);
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain('no longer supports textRegionClusteringType');
+    expect(seen).toHaveLength(0);
   });
 
   it.each(['page', 'alto'])('returns raw %s XML with the existing MIME contract', async (format) => {
