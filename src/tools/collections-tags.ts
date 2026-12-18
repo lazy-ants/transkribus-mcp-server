@@ -54,20 +54,4 @@ export function registerCollectionTagTools(server: McpServer): void {
       return transkribusRequest('POST', `/collections/${collId}/tagDefs`, body);
     })
   );
-
-  server.registerTool(
-    'transkribus_coll_subscribe_get',
-    {
-      title: 'Get Collection Subscription',
-      description: 'Get the subscription status for a collection.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId } = params;
-      return transkribusRequest('GET', `/collections/${collId}/subscribe`);
-    })
-  );
 }

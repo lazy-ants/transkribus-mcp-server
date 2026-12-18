@@ -620,24 +620,6 @@ export function registerRecognitionTools(server: McpServer): void {
     })
   );
 
-  // 32. GET /recognition/{collId}/{id}/add
-  server.registerTool(
-    'transkribus_recog_get_add_info',
-    {
-      title: 'Get Add Info',
-      description: 'Get information about adding a recognition model to collections.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        id: IdSchema,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, id } = params;
-      return transkribusRequest('GET', `/recognition/${collId}/${id}/add`);
-    })
-  );
-
   // 33. GET /recognition/{collId}/{id}/validationData
   server.registerTool(
     'transkribus_recog_get_validation_gt_by_htr',

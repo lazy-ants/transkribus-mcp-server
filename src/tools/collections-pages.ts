@@ -423,26 +423,6 @@ export function registerCollectionPageTools(server: McpServer): void {
     })
   );
 
-  // 19. GET /collections/{collId}/{id}/{page}/{transcriptId}
-  server.registerTool(
-    'transkribus_page_get_transcript',
-    {
-      title: 'Get Page Transcript',
-      description: 'Get a specific transcript version for a page.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        id: DocIdSchema,
-        page: PageNrSchema,
-        transcriptId: TranscriptIdSchema,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, id, page, transcriptId } = params;
-      return transkribusRequest('GET', `/collections/${collId}/${id}/${page}/${transcriptId}`);
-    })
-  );
-
   // 20. POST /collections/{collId}/{id}/{page}/{transcriptId}/status
   server.registerTool(
     'transkribus_page_update_transcript_status',
