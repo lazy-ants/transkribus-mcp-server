@@ -54,24 +54,6 @@ export function registerCollectionStatsTools(server: McpServer): void {
     })
   );
 
-  server.registerTool(
-    'transkribus_stat_update_page_status',
-    {
-      title: 'Update Page Status',
-      description: 'Update the status of pages in a collection.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        status: z.string().describe('New page status value'),
-        pageId: z.number().int().positive().optional().describe('Specific page ID to update'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, ...body } = params;
-      return transkribusRequest('POST', `/collections/${collId}/updatePageStatus`, body);
-    })
-  );
-
   // GET /collections/{collId}/stats
   server.registerTool(
     'transkribus_stat_get_coll_stats',

@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Breaking: eleven tools whose TrpServer routes no longer exist are removed (see Removed).
-293 tools by default, 295 with Processing v2.
+Breaking: 21 tools that call routes TrpServer does not have are removed (see Removed).
+283 tools by default, 285 with Processing v2.
 
 ### Removed
 
@@ -34,6 +34,20 @@ Breaking: eleven tools whose TrpServer routes no longer exist are removed (see R
   | `transkribus_admin_get_job_log` | None |
   | `transkribus_admin_move_field_model` | None |
   | `transkribus_admin_move_table_model` | None |
+
+- Ten tools that call routes TrpServer does not have. No published contract lists the routes,
+  and the eight read routes answered 404 or 405 to a logged-in account on 2026-12-18 (the two
+  write routes were not called). Removing tools is a breaking change (#137).
+  - `transkribus_doc_remove_from_collection`: use `transkribus_coll_remove_doc`.
+  - `transkribus_doc_list_collections_paged`: use `transkribus_doc_list_collections`, which
+    takes the same paging parameters.
+  - `transkribus_page_get_transcript`: use `transkribus_page_list_transcripts`, which returns
+    the address of each version's PAGE XML.
+  - `transkribus_stat_update_page_status`: use `transkribus_page_update_transcript_status`,
+    which sets the status of one transcript version.
+  - No replacement: `transkribus_doc_get_costs`, `transkribus_doc_get_test_set`,
+    `transkribus_doc_get_train_data`, `transkribus_doc_get_validation_data`,
+    `transkribus_coll_subscribe_get`, `transkribus_recog_get_add_info`.
 
 ### Fixed
 
