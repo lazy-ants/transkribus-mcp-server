@@ -320,7 +320,7 @@ describe('cost preview errors', () => {
     vi.stubEnv('TRANSKRIBUS_PASSWORD', undefined);
     const result = await preview(REQUIRED);
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toContain('required for the Transkribus Processing, Credits and Dataset APIs');
+    expect(JSON.stringify(result.content)).toContain('required for the Transkribus Processing and Credits APIs');
     expect(seen).toHaveLength(0);
   });
 });

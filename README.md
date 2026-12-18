@@ -4,14 +4,13 @@
 
 MCP server for the [Transkribus REST API](https://transkribus.eu/). Manage collections, documents, HTR/OCR recognition, models, and more through the Model Context Protocol.
 
-**283 tools by default**, or **285 with Processing v2**, across 24 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
+**280 tools by default**, or **282 with Processing v2**, across 23 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
 
-> **API scope:** This server covers **four** Transkribus APIs:
+> **API scope:** This server covers **three** Transkribus APIs:
 >
 > - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based, or with an [OAuth2 access token](#trpserver-oauth2-access-token-opt-in) you supply — 275 tools;
 > - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 4 `transkribus_processing_*` tools with the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`), or 6 with the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`);
-> - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools;
-> - the **Dataset API** (`https://api-dataset.transkribus.org`), same OIDC bearer — 3 read-only `transkribus_dataset_*` tools that look up dataset and version IDs for model filters.
+> - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools.
 >
 > v2 requires explicit selection. Its [published OpenAPI](https://api-staging.transkribus.org/v2/openapi.json) names a staging server; production v2 availability has not been confirmed. Both backends take `config.textRecognition.htrId`.
 
@@ -210,7 +209,7 @@ for TrpServer. A redirect to any other origin drops the header. When TrpServer r
 (invalid or expired), the tool fails with an error naming this variable; the server does not fall
 back to legacy login. The value is trimmed; an empty or whitespace-only value counts as unset,
 and a value containing spaces or characters outside printable ASCII is refused before any request. The
-Processing, Credits and Dataset APIs are not affected: they keep using `TRANSKRIBUS_ACCESS_TOKEN`
+Processing and Credits APIs are not affected: they keep using `TRANSKRIBUS_ACCESS_TOKEN`
 or the user name and password.
 
 Get a token as described in the vendor's [Authentication guide](https://docs.transkribus.org/start/auth)
@@ -219,10 +218,9 @@ token was valid for 5 minutes when measured (`expires_in: 300`, 2026-12-13); aft
 fail until you restart the server with a new token. For a long-running setup, use a user name and
 password instead.
 
-### Processing, Credits and Dataset API credentials
+### Processing and Credits API credentials
 
-The `transkribus_processing_*` tools, `transkribus_credit_preview_costs` and the
-`transkribus_dataset_*` tools talk to
+The `transkribus_processing_*` tools and `transkribus_credit_preview_costs` talk to
 services with a different auth scheme. They exchange `TRANSKRIBUS_USER` +
 `TRANSKRIBUS_PASSWORD` for an OIDC bearer token (READCOOP SSO password grant, client
 `processing-api-client`) and refresh it automatically. `TRANSKRIBUS_SESSION_ID` does not
@@ -247,30 +245,6 @@ documents no value list for `modelType` and `provider`. Passing both `colId` and
 present, says which path answered (`legacy`, `local` or `local-fallback`). `credits`
 restricts the pool to `USER_ONLY` or `COLLECTION_ONLY`; leave it out for the upstream
 default. The preview spends no credits, and the server calls no other Credits API route.
-
-### Dataset discovery
-
-Three read-only tools look up the dataset and version IDs that model discovery can filter by.
-They call the fixed host `https://api-dataset.transkribus.org` with the OIDC credentials above
-and return the vendor response unchanged; the
-[published OpenAPI](https://docs.transkribus.org/specs/dataset-api.json) documents no response
-schema for these routes.
-
-| Tool | Route | Input |
-|---|---|---|
-| `transkribus_dataset_list` | `GET /v1/datasets` | — |
-| `transkribus_dataset_list_versions` | `GET /v1/datasets/{id}/versions` | `datasetId` |
-| `transkribus_dataset_get_splits` | `GET /v1/datasets/{id}/versions/{vid}/splits` | `datasetId`, `datasetVersionId` |
-
-Pass each ID to these tools exactly as the Dataset API returns it. To find models trained on a
-dataset version, give the IDs to `transkribus_model_get_by_type`, for example
-`{ "type": "text", "datasetId": 42, "datasetVersionId": 7 }`. On the TrpServer side those two
-filters are positive int32 integers, so only positive numeric IDs apply; a non-numeric dataset
-ID such as `model_12` (the Dataset API's name for a model's own training data) cannot be passed
-to them.
-
-On 2026-12-13 the Dataset host answered HTTP 503 to every request, so these tools have been
-verified against the published contract only, not against the live service.
 
 ### Processing input and result formats
 
@@ -360,12 +334,12 @@ REST API.
 
 | Command | Domains | Tools |
 |---|---|---|
-| `transkribus-mcp-server` | All 24 domains | 283 (285 with v2) |
+| `transkribus-mcp-server` | All 23 domains | 280 (282 with v2) |
 | `transkribus-mcp-collections` | Auth, Collections (core/docs/pages/users/crowd/editdecl/credits/stats/labels/activity/tags) | 121 |
 | `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 59 |
 | `transkribus-mcp-transcription` | Auth, Recognition, Layout Analysis, PyLaia, P2PaLA, DU | 45 |
 | `transkribus-mcp-users` | Auth, Users, Crowdsourcing, eLearning | 29 |
-| `transkribus-mcp-models` | Auth, Models, Datasets | 21 |
+| `transkribus-mcp-models` | Auth, Models | 18 |
 | `transkribus-mcp-jobs` | Auth, Jobs, Actions | 19 |
 | `transkribus-mcp-search` | Auth, Search, KWS | 15 |
 | `transkribus-mcp-processing` | Processing — no legacy auth tools | 4 (6 with v2) |

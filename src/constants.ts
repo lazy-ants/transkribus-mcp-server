@@ -19,10 +19,6 @@ export const PROCESSING_ZIP_MAX_BYTES = 20 * 1024 * 1024;
 // Only GET /costs is called: GET /user/balance can create a one-time welcome grant.
 export const CREDITS_API_BASE = 'https://api-credit.transkribus.org';
 
-// Transkribus Dataset API — read routes only, with the same READCOOP OIDC bearer.
-// Fixed to servers[0] of its published OpenAPI 1.0.0 (verified 2026-12-13).
-export const DATASET_API_BASE = 'https://api-dataset.transkribus.org';
-
 // READCOOP SSO (Keycloak). The password and refresh grants against this endpoint are
 // the vendor's own documented headless path — an MCP server on stdio cannot run the
 // authorization-code flow the OpenAPI document advertises, because there is no browser

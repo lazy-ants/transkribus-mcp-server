@@ -10,8 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Breaking: 21 tools that call routes TrpServer does not have are removed (see Removed).
-283 tools by default, 285 with Processing v2.
+Breaking: 24 tools are removed (see Removed): 21 that call routes TrpServer does not have, and
+three for a service that Transkribus no longer documents. 280 tools by default, 282 with
+Processing v2.
 
 ### Removed
 
@@ -48,6 +49,11 @@ Breaking: 21 tools that call routes TrpServer does not have are removed (see Rem
   - No replacement: `transkribus_doc_get_costs`, `transkribus_doc_get_test_set`,
     `transkribus_doc_get_train_data`, `transkribus_doc_get_validation_data`,
     `transkribus_coll_subscribe_get`, `transkribus_recog_get_add_info`.
+- `transkribus_dataset_list`, `transkribus_dataset_list_versions` and
+  `transkribus_dataset_get_splits`. Transkribus withdrew the Dataset API documentation on
+  2026-12-14, and the host answers 404 to `GET /v1/datasets`, also with a valid login. The
+  tools were never seen working. The `datasetId` and `datasetVersionId` filters of
+  `transkribus_model_get_by_type` are a TrpServer feature and stay (#139).
 
 ### Fixed
 

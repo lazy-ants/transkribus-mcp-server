@@ -32,7 +32,7 @@ async function connect(configure: (server: McpServer) => void): Promise<Client> 
 }
 
 describe('reference resource — module content', () => {
-  it('REFERENCE_MD documents the four APIs and optional v2 selection', () => {
+  it('REFERENCE_MD documents the three APIs and optional v2 selection', () => {
     expect(typeof REFERENCE_MD).toBe('string');
     expect(REFERENCE_MD.length).toBeGreaterThan(0);
     expect(REFERENCE_MD).toContain('# Transkribus MCP');
@@ -43,8 +43,8 @@ describe('reference resource — module content', () => {
     expect(REFERENCE_MD).toContain('https://api-staging.transkribus.org/v2');
     expect(REFERENCE_MD).toContain('24 hours after completion');
     expect(REFERENCE_MD).toContain('https://api-credit.transkribus.org');
-    expect(REFERENCE_MD).toContain('https://api-dataset.transkribus.org');
-    expect(REFERENCE_MD).toContain('283 tools by default, 285 with v2');
+    expect(REFERENCE_MD).not.toContain('api-dataset.transkribus.org');
+    expect(REFERENCE_MD).toContain('280 tools by default, 282 with v2');
     expect(REFERENCE_MD).not.toContain('out of scope');
   });
 

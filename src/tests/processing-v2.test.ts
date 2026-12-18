@@ -3,6 +3,7 @@ import { AxiosError } from 'axios';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { MAX_RETRIES } from '../constants.js';
 
 // Retain the real Axios interceptor/serialization pipeline; replace only I/O.
 type WireConfig = Record<string, unknown>;
@@ -318,6 +319,13 @@ describe.each([['v1', V1], ['v2', V2]])('%s preserved wire contracts', (backend,
     const result = await client.callTool({ name: 'transkribus_processing_get_status', arguments: { processId: 123 } });
     expect(seen).toHaveLength(2);
     expect(result.isError).not.toBe(true);
+  });
+
+  it('gives up on a read after MAX_RETRIES HTTP429 answers with a fixed message', async () => {
+    adapter((config) => fail(config, 429, {}, { 'retry-after': '0' }));
+    await expect((await service()).metagraphoRequest('GET', '/processes/123')).rejects.toThrow(
+      /^Processing API request failed: HTTP 429\. The account has no credits left, or a usage limit applies\./);
+    expect(seen).toHaveLength(MAX_RETRIES + 1);
   });
 });
 
