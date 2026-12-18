@@ -2,7 +2,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { assertTranskribusImageUrl, fetchImageBytes, transkribusRequest } from '../services/transkribus.js';
-import { handleRawToolRequest, handleToolRequest } from '../helpers.js';
+import { handleRawToolRequest, handleTextToolRequest, handleToolRequest } from '../helpers.js';
+import { fetchPagePlaintext } from '../page-text.js';
 import { exactlyOneOf, resolvePayload } from '../uploads-io.js';
 import { CollIdSchema, DocIdSchema, PageNrSchema, TranscriptIdSchema, intCoerce, paginationIndex, paginationNValues } from '../schemas/common.js';
 
@@ -326,12 +327,12 @@ export function registerCollectionPageTools(server: McpServer): void {
     })
   );
 
-  // 15. GET /collections/{collId}/{id}/{page}/plaintext
+  // 15. Plain text of GET /collections/{collId}/{id}/{page}/text (there is no GET .../plaintext)
   server.registerTool(
     'transkribus_page_get_plaintext',
     {
       title: 'Get Page Plaintext',
-      description: 'Get the plain text content of a page transcript.',
+      description: 'Get the plain text of a page from its current transcript, in reading order.',
       inputSchema: z.object({
         collId: CollIdSchema,
         id: DocIdSchema,
@@ -339,10 +340,7 @@ export function registerCollectionPageTools(server: McpServer): void {
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    handleToolRequest(async (params) => {
-      const { collId, id, page } = params;
-      return transkribusRequest('GET', `/collections/${collId}/${id}/${page}/plaintext`);
-    })
+    handleTextToolRequest((params) => fetchPagePlaintext(params.collId, params.id, params.page))
   );
 
   // 16. POST /collections/{collId}/{id}/{page}/plaintext

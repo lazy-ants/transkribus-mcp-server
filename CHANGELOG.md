@@ -78,6 +78,11 @@ The default Processing v1 backend now offers the same six tools as v2, so there 
 
 ### Fixed
 
+- `transkribus_page_get_plaintext` and `transkribus_doc_get_plaintext` failed on every page,
+  because TrpServer has no `GET .../plaintext` route. They now read the page's current
+  transcript from `GET .../{page}/text` and return its lines in reading order, tables
+  included. `transkribus_page_get_plaintext` returns the text itself instead of a JSON string
+  (#137).
 - The v1 tool descriptions and the README no longer say that results are kept for two days.
   The current v1 contract does not state a period (#127).
 - `transkribus_page_post_transcript` sends the page as PAGE XML with

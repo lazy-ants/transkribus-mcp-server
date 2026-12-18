@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { transkribusRequest } from '../services/transkribus.js';
 import { handleToolRequest } from '../helpers.js';
+import { fetchPagePlaintext } from '../page-text.js';
 import { CollIdSchema, DocIdSchema, PageNrSchema, PaginationParams, intCoerce, paginationIndex, paginationNValues, paginationWithDefaults } from '../schemas/common.js';
 import { ExportOptionsShape, buildExportParameters } from '../schemas/export.js';
 
@@ -109,7 +110,7 @@ async function mapWithConcurrency<T, R>(
 
 export interface DocPlaintextDeps {
   getFulldoc: () => Promise<unknown>;
-  getPagePlaintext: (pageNr: number) => Promise<unknown>;
+  getPagePlaintext: (pageNr: number) => Promise<string>;
 }
 
 export async function fetchDocPlaintext(
@@ -121,8 +122,7 @@ export async function fetchDocPlaintext(
 
   const entries = await mapWithConcurrency(pages, PLAINTEXT_CONCURRENCY, async (pageNr) => {
     try {
-      const text = await deps.getPagePlaintext(pageNr);
-      return { pageNr, text: typeof text === 'string' ? text : JSON.stringify(text) };
+      return { pageNr, text: await deps.getPagePlaintext(pageNr) };
     } catch (err) {
       // One untranscribed or failing page must not cost the caller the other 99.
       return { pageNr, error: err instanceof Error ? err.message : String(err) };
@@ -268,7 +268,7 @@ export function registerCollectionDocumentTools(server: McpServer): void {
     })
   );
 
-  // 9. Whole-document plaintext: fulldoc for the page list, then one plaintext
+  // 9. Whole-document plaintext: fulldoc for the page list, then one transcript
   //    request per page (no single REST endpoint returns a whole document's text).
   server.registerTool(
     'transkribus_doc_get_plaintext',
@@ -295,8 +295,7 @@ export function registerCollectionDocumentTools(server: McpServer): void {
               nrOfTranscripts: 0,
               stats: false,
             }),
-          getPagePlaintext: (pageNr) =>
-            transkribusRequest('GET', `/collections/${params.collId}/${params.id}/${pageNr}/plaintext`),
+          getPagePlaintext: (pageNr) => fetchPagePlaintext(params.collId, params.id, pageNr),
         },
         {
           collId: params.collId,
