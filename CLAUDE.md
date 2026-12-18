@@ -69,7 +69,9 @@ write and review code here without another file. It is deliberately NOT the whol
     `multipart/form-data` with parts named exactly `img` (required) and `xml` (optional).
     `createDocFromIiifUrl` / `createDocFromMetsUrl` / `ingest` read `fileName` from the **query
     string** and ignore any body; `createDocFromMets` is multipart with a part named `mets`. The
-    bulk metadata endpoints take `text/csv` and `text/csv+isad` bodies, not JSON.
+    bulk metadata endpoints take `text/csv` and `text/csv+isad` bodies, not JSON. Saving a page
+    transcript is not JSON either: `POST …/{page}/text` takes PAGE XML as `application/xml`, and
+    `POST …/{page}/plaintext` takes the bare text as `text/plain`.
 
 - **Hygiene baseline** (since PR #2, merged 2026-05-07): aligned with lexware/hetzner — FSL-1.1-MIT,
   ESLint 10 + `preserve-caught-error`, Vitest 4 dist-exclude, TS6 + `types: ["node"]`, Trusted

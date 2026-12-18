@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { assertTranskribusImageUrl, fetchImageBytes, transkribusRequest } from '../services/transkribus.js';
 import { handleRawToolRequest, handleToolRequest } from '../helpers.js';
+import { exactlyOneOf, resolvePayload } from '../uploads-io.js';
 import { CollIdSchema, DocIdSchema, PageNrSchema, TranscriptIdSchema, intCoerce, paginationIndex, paginationNValues } from '../schemas/common.js';
 
 export const DEFAULT_IMAGE_MAX_BYTES = 5_000_000;
@@ -366,7 +367,7 @@ export function registerCollectionPageTools(server: McpServer): void {
     },
     handleToolRequest(async (params) => {
       const { collId, id, page, text, status, note, parent, nrIsPageId, toolName, useExistingLayout } = params;
-      return transkribusRequest('POST', `/collections/${collId}/${id}/${page}/plaintext`, { text }, { status, note, parent, nrIsPageId, toolName, useExistingLayout });
+      return transkribusRequest('POST', `/collections/${collId}/${id}/${page}/plaintext`, text, { status, note, parent, nrIsPageId, toolName, useExistingLayout }, { 'Content-Type': 'text/plain; charset=utf-8' });
     })
   );
 
@@ -394,23 +395,31 @@ export function registerCollectionPageTools(server: McpServer): void {
     'transkribus_page_post_transcript',
     {
       title: 'Post Page Transcript',
-      description: 'Post a new transcript for a page.',
+      description: 'Save a whole page as PAGE XML, as a new transcript version of that page.',
       inputSchema: z.object({
         collId: CollIdSchema,
         id: DocIdSchema,
         page: PageNrSchema,
-        body: z.record(z.string(), z.unknown()).optional().describe('Transcript data'),
-        status: z.string().optional().describe('Transcript status'),
+        pageXml: z.string().optional().describe(
+          'Inline PAGE XML of the whole page. Exactly one of "pageXml" or "pageXmlPath" is required.'
+        ),
+        pageXmlPath: z.string().optional().describe(
+          'Absolute path to a local PAGE XML file. Exactly one of "pageXml" or "pageXmlPath" is required.'
+        ),
+        status: z.enum(['NEW', 'IN_PROGRESS', 'DONE', 'FINAL', 'GT']).optional().describe('Transcript status'),
         note: z.string().optional().describe('Note for the transcript'),
         parent: intCoerce(z.number().int()).prefault(-1).describe('Parent transcript ID'),
         nrIsPageId: z.boolean().optional().default(false).describe('Treat page nr as page ID'),
         toolName: z.string().optional().describe('Tool name that created the transcript'),
+      }).refine((v) => exactlyOneOf(v.pageXml, v.pageXmlPath), {
+        message: 'Provide exactly one of "pageXml" or "pageXmlPath".',
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     handleToolRequest(async (params) => {
-      const { collId, id, page, body, status, note, parent, nrIsPageId, toolName } = params;
-      return transkribusRequest('POST', `/collections/${collId}/${id}/${page}/text`, body, { status, note, parent, nrIsPageId, toolName });
+      const { collId, id, page, pageXml, pageXmlPath, status, note, parent, nrIsPageId, toolName } = params;
+      const xml = resolvePayload(pageXml, pageXmlPath, 'pageXml', 'pageXmlPath');
+      return transkribusRequest('POST', `/collections/${collId}/${id}/${page}/text`, xml, { status, note, parent, nrIsPageId, toolName }, { 'Content-Type': 'application/xml' });
     })
   );
 

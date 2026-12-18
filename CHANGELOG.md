@@ -10,6 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `transkribus_page_post_transcript` sends the page as PAGE XML with
+  `Content-Type: application/xml`, the only body that the published contract of
+  `POST /collections/{collId}/{id}/{page}/text` names. It sent a JSON object. The XML comes from
+  `pageXml` (inline) or `pageXmlPath` (a local file, sent byte for byte); exactly one is
+  required, and the former `body` parameter is gone. `status` accepts only the published values
+  `NEW`, `IN_PROGRESS`, `DONE`, `FINAL` and `GT` (#136).
+- `transkribus_page_assign_plaintext` sends `text` itself as UTF-8 `text/plain` instead of a
+  `{ "text": … }` JSON object (#136).
+
+Both requests are checked against the published TrpServer 4.70.0 contract and a local test
+server. They were not tested live: no transcript was written to a Transkribus account.
+
 ## [5.1.0] — 2026-12-18
 
 Aligns the Processing tools with the published Transkribus API 2.0.0 contract. 304 tools by
