@@ -341,11 +341,21 @@ function retryDelayMs(header: unknown, retryCount: number): number {
   return Math.min(delay, MAX_RETRY_DELAY_MS);
 }
 
+/** The Processing API answers 429 both when the account has no credits left and
+ *  when a usage limit applies, and nothing in the status tells them apart:
+ *  https://docs.transkribus.org/start/errors */
+const PROCESSING_429_MESSAGE =
+  'Processing API request failed: HTTP 429. The account has no credits left, or a usage limit applies. ' +
+  'Check the balance in the Transkribus app. If there are credits, wait at least a minute before the next job.';
+
 /** Bounded 429 retry, local to this module. The legacy client's equivalent
  *  rejects by chaining the sanitized AxiosError as `cause`, which is exactly
  *  what metagraphoError forbids here — so this one rejects with the same
- *  detail-free error as every other failure path. */
-function attachRateLimitRetry(client: AxiosInstance, label: string): void {
+ *  detail-free error as every other failure path.
+ *
+ *  A POST is never retried: the only one sent through these clients submits a
+ *  job, and the vendor asks clients to stop sending jobs after a 429. */
+function attachRateLimitRetry(client: AxiosInstance, label: string, finalMessage: string): void {
   client.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
@@ -354,8 +364,8 @@ function attachRateLimitRetry(client: AxiosInstance, label: string): void {
 
       const state = config as unknown as Record<string, unknown>;
       const retryCount = (state.__retryCount as number) || 0;
-      if (retryCount >= MAX_RETRIES) {
-        return Promise.reject(new Error(`${label} request failed: rate limited after maximum retries`));
+      if (config.method === 'post' || retryCount >= MAX_RETRIES) {
+        return Promise.reject(new Error(finalMessage));
       }
 
       const delay = retryDelayMs(error.response.headers['retry-after'], retryCount);
@@ -374,7 +384,11 @@ function attachRateLimitRetry(client: AxiosInstance, label: string): void {
 
 /** One axios instance per service. `resolveBaseURL` runs on every request, so the
  *  bearer attached below only ever goes to the host that resolver names. */
-function createClient(resolveBaseURL: () => string, label: string): AxiosInstance {
+function createClient(
+  resolveBaseURL: () => string,
+  label: string,
+  rateLimitMessage = `${label} request failed: rate limited after maximum retries`,
+): AxiosInstance {
   const client = axios.create({
     timeout: REQUEST_TIMEOUT,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -413,7 +427,7 @@ function createClient(resolveBaseURL: () => string, label: string): AxiosInstanc
     }
   );
 
-  attachRateLimitRetry(client, label);
+  attachRateLimitRetry(client, label, rateLimitMessage);
 
   return client;
 }
@@ -423,6 +437,7 @@ function getClient(): AxiosInstance {
     clientInstance = createClient(
       () => (getProcessingBackend() === 'v2' ? PROCESSING_V2_API_BASE : METAGRAPHO_API_BASE),
       'Processing API',
+      PROCESSING_429_MESSAGE,
     );
   }
   return clientInstance;

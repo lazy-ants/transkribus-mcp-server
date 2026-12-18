@@ -25,6 +25,10 @@ backend (v1 had 304).
 
 - The v1 tool descriptions and the README no longer say that results are kept for two days.
   The current v1 contract does not state a period (#127).
+- HTTP 429 from the Processing API is no longer reported as rate limiting only. The error now
+  says that the account has no credits left or that a usage limit applies, and to check the
+  balance. `transkribus_processing_submit_image` fails at once on a 429 instead of sending the
+  job again up to three times; read requests are still retried (#140).
 
 ## [5.1.0] — 2026-12-18
 
