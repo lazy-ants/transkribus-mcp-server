@@ -229,6 +229,34 @@ describe('legacy recognition endpoint contracts', () => {
     expect(rig.requests).toHaveLength(0);
   });
 
+  it('sends PyLaia page options inside customParams (#152)', async () => {
+    await callSuccessfully('transkribus_pylaia_train', {
+      collId: 123, modelName: 'm', noTrainingDefaults: true,
+      omitLinesByTag: ['unclear', 'gap'], reverseText: false, imgType: 'orig',
+      customAbbrevsTraining: false, customTagTraining: false, trainProperties: false,
+      useExistingLinePolygons: true,
+    });
+    const request = lastRequest();
+    expect(request.method).toBe('POST');
+    expect(requestUrl(request).pathname).toBe('/rest/pylaia/123/train');
+    expect(JSON.parse(request.body.toString())).toEqual({
+      modelName: 'm',
+      provider: 'PyLaia',
+      customParams: {
+        entry: [
+          { key: 'reverseText', value: 'false' },
+          { key: 'imgType', value: 'orig' },
+          { key: 'customAbbrevsTraining', value: 'false' },
+          { key: 'customTagTraining', value: 'false' },
+          { key: 'trainProperties', value: 'false' },
+          { key: 'useExistingLinePolygons', value: 'true' },
+          { key: 'omitLinesByTag.0', value: 'unclear' },
+          { key: 'omitLinesByTag.1', value: 'gap' },
+        ],
+      },
+    });
+  });
+
   it('sends the destination collection in the model-add query without a body (#77)', async () => {
     await callSuccessfully('transkribus_recog_add_to_collection', {
       collId: '123', id: '456', targetCollId: '789',
