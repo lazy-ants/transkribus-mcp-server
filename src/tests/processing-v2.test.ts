@@ -38,9 +38,9 @@ function ok(config: WireConfig, data: unknown, contentType = 'application/json')
   return { config, data, status: 200, statusText: 'OK', headers: { 'content-type': contentType } };
 }
 
-function fail(config: WireConfig, status: number, data: unknown = {}) {
+function fail(config: WireConfig, status: number, data: unknown = {}, headers: Record<string, string> = {}) {
   return Promise.reject(new AxiosError('upstream secret detail', 'ERR_BAD_REQUEST', config as never,
-    undefined, { config, status, statusText: 'secret', data, headers: {} } as never));
+    undefined, { config, status, statusText: 'secret', data, headers } as never));
 }
 
 function adapter(fn: Adapter) {
@@ -294,6 +294,30 @@ describe.each([['v1', V1], ['v2', V2]])('%s preserved wire contracts', (backend,
     expect(JSON.stringify(result)).toContain('HTTP 408');
     expect(JSON.stringify(result)).not.toContain('test-bearer');
     expect(result.structuredContent).toBeUndefined();
+  });
+
+  it('fails a submit answered with HTTP429 at once, naming credits and usage limits', async () => {
+    adapter((config) => fail(config, 429, {}, { 'retry-after': '0' }));
+    const client = await connect();
+    const result = await client.callTool({
+      name: 'transkribus_processing_submit_image',
+      arguments: { config: { textRecognition: { htrId: 38230 } }, image: { base64: 'AAAA' } },
+    });
+    expect(seen).toHaveLength(1);
+    expect(result.isError).toBe(true);
+    const message = JSON.stringify(result.content);
+    expect(message).toContain('no credits left, or a usage limit applies');
+    expect(message).toContain('Check the balance in the Transkribus app');
+  });
+
+  it('still retries a read answered with HTTP429', async () => {
+    adapter((config) => seen.length === 1
+      ? fail(config, 429, {}, { 'retry-after': '0' })
+      : Promise.resolve(ok(config, { processId: 123, status: 'RUNNING' })));
+    const client = await connect();
+    const result = await client.callTool({ name: 'transkribus_processing_get_status', arguments: { processId: 123 } });
+    expect(seen).toHaveLength(2);
+    expect(result.isError).not.toBe(true);
   });
 });
 
