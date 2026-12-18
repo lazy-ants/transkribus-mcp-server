@@ -135,7 +135,7 @@ describe('buildPlaintextDocument', () => {
 });
 
 describe('fetchDocPlaintext', () => {
-  function deps(pages: number[], plaintext: (pageNr: number) => Promise<unknown>) {
+  function deps(pages: number[], plaintext: (pageNr: number) => Promise<string>) {
     const fulldocCalls: unknown[] = [];
     return {
       fulldocCalls,
