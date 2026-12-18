@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.1.0] — 2026-12-18
+
+Fixes the training options of `transkribus_pylaia_train` and the README and license in the npm
+package. 279 tools, as before.
+
 ### Added
 
 - `useExistingLinePolygons` on `transkribus_pylaia_train` trains on the line polygons stored with
@@ -22,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   place where the contract has them. It sent them as top-level fields, which the contract does not
   have, so a model could be trained on lines that the caller wanted to leave out. A call without
   these options sends the same request as before (#152).
+- The npm package contains this project's own README and license (FSL-1.1-MIT) again. Versions
+  2.0.0 to 6.0.0 contained the README and license of the MCP Registry instead, because the
+  publish workflow unpacked the registry's publishing tool over them. The workflow now takes
+  only the program from that archive and stops if either file changes (#151).
 
 ## [6.0.0] — 2026-12-18
 
@@ -801,6 +810,7 @@ identical to 3.0.0.
 - Initial release under MIT (`io.github.lazyants/transkribus` MCP Registry
   descriptor only; npm package version was `1.0.0`).
 
+[6.1.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v6.1.0
 [6.0.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v6.0.0
 [5.1.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v5.1.0
 [5.0.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v5.0.0

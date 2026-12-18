@@ -6,7 +6,7 @@
     "url": "https://github.com/lazyants/transkribus-mcp-server",
     "source": "github"
   },
-  "version": "6.0.0",
+  "version": "6.1.0",
   "icon": {
     "src": "https://raw.githubusercontent.com/lazyants/transkribus-mcp-server/main/logo.png",
     "mimeType": "image/png",
@@ -16,7 +16,7 @@
     {
       "registryType": "npm",
       "identifier": "@lazyants/transkribus-mcp-server",
-      "version": "6.0.0",
+      "version": "6.1.0",
       "environmentVariables": [
         {
           "name": "TRANSKRIBUS_USER",
