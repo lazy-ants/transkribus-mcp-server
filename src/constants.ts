@@ -13,6 +13,12 @@ export const PROCESSING_V2_API_BASE = 'https://api-staging.transkribus.org/v2';
 export const PROCESSING_LONGPOLL_TIMEOUT_MS = 45_000;
 export const PROCESSING_ZIP_MAX_BYTES = 20 * 1024 * 1024;
 
+// Transkribus Credits API — a third service, read-only cost preview only. Its OpenAPI 1.0.0
+// named this production host and the same READCOOP OIDC bearer as the Processing API. The
+// vendor withdrew that document on 2026-12-14; GET /costs still answered on 2026-12-18.
+// Only GET /costs is called: GET /user/balance can create a one-time welcome grant.
+export const CREDITS_API_BASE = 'https://api-credit.transkribus.org';
+
 // READCOOP SSO (Keycloak). The password and refresh grants against this endpoint are
 // the vendor's own documented headless path — an MCP server on stdio cannot run the
 // authorization-code flow the OpenAPI document advertises, because there is no browser

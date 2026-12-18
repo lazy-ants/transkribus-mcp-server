@@ -60,13 +60,13 @@ function toolCount(server: McpServer): number {
 describe('Transkribus MCP Server — smoke tests', () => {
   beforeEach(() => vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', 'v1'));
   afterEach(() => vi.unstubAllEnvs());
-  it('registers 281 tools for the full server', () => {
+  it('registers 282 tools for the full server', () => {
     const server = freshServer();
     registerAll(server, fullEntry);
     // 5 auth + 116 collections + 40 recognition/training + 13 models + 10 search/KWS
-    // + 14 jobs/actions + 24 users/crowd/eLearning + 53 admin/system
+    // + 14 jobs/actions + 24 users/crowd/eLearning + 54 admin/system
     // + 6 processing (Metagrapho)
-    expect(toolCount(server)).toBe(281);
+    expect(toolCount(server)).toBe(282);
   });
 
   it('registers 5 auth tools', () => {
@@ -127,10 +127,10 @@ describe('Transkribus MCP Server — smoke tests', () => {
     expect(toolCount(server)).toBe(3);
   });
 
-  it('registers 11 credit tools', () => {
+  it('registers 12 credit tools', () => {
     const server = freshServer();
     registerCreditTools(server);
-    expect(toolCount(server)).toBe(11);
+    expect(toolCount(server)).toBe(12);
   });
 
   it('registers 15 user tools', () => {
@@ -248,10 +248,10 @@ describe('Transkribus MCP Server — smoke tests', () => {
     expect(toolCount(server)).toBe(29); // 5 + 15 + 5 + 4
   });
 
-  it('registers 58 tools for admin entry point', () => {
+  it('registers 59 tools for admin entry point', () => {
     const server = freshServer();
     registerAll(server, adminEntry);
-    expect(toolCount(server)).toBe(58); // 5 + 5 + 11 + 11 + 13 + 3 + 2 + 8
+    expect(toolCount(server)).toBe(59); // 5 + 5 + 12 + 11 + 13 + 3 + 2 + 8
   });
 
   it('registers 6 processing tools', () => {
@@ -268,11 +268,11 @@ describe('Transkribus MCP Server — smoke tests', () => {
     expect(toolCount(server)).toBe(6);
   });
 
-  it('registers the same 281 full-server and 6 processing-entry tools with v2 selected', () => {
+  it('registers the same 282 full-server and 6 processing-entry tools with v2 selected', () => {
     vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', 'v2');
     const fullServer = freshServer();
     registerAll(fullServer, fullEntry);
-    expect(toolCount(fullServer)).toBe(281);
+    expect(toolCount(fullServer)).toBe(282);
     const processingServer = freshServer();
     registerAll(processingServer, processingEntry);
     expect(toolCount(processingServer)).toBe(6);

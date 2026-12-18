@@ -10,10 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Breaking: 25 tools are removed (see Removed): 21 that call routes TrpServer does not have, and
-four for services that Transkribus no longer documents.
+Breaking: 24 tools are removed (see Removed): 21 that call routes TrpServer does not have, and
+three for the Dataset API, whose routes are gone.
 The default Processing v1 backend now offers the same six tools as v2, so there are
-281 tools with either backend.
+282 tools with either backend.
 
 ### Added
 
@@ -63,13 +63,13 @@ The default Processing v1 backend now offers the same six tools as v2, so there 
   2026-12-14, and the host answers 404 to `GET /v1/datasets`, also with a valid login. The
   tools were never seen working. The `datasetId` and `datasetVersionId` filters of
   `transkribus_model_get_by_type` are a TrpServer feature and stay (#139).
-- `transkribus_credit_preview_costs`. Transkribus withdrew the Credits API documentation on
-  2026-12-14, and no check of the host on 2026-12-18 succeeded (503 or no answer). The tool was
-  never seen working. There is no replacement; the account balance is in the Transkribus app. The
-  TrpServer tool `transkribus_credit_get_costs` stays (#139).
 
 ### Changed
 
+- `transkribus_credit_preview_costs` says that Transkribus no longer documents the Credits API
+  (withdrawn on 2026-12-14), so it can change without notice. The call was checked live for the
+  first time on 2026-12-18 and works; the `provider` description now names two values that the
+  API accepts, `PyLaia` and `TrHtr` (#139).
 - `transkribus_recog_run_trhtr` and `transkribus_pylaia_recognize` say that the retirement of
   stored-document recognition was announced and that Transkribus no longer publishes the
   announcement. The dead link to it is gone from both descriptions, the README and the API

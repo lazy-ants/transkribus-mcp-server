@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, Method } from 'axios';
 import {
+  CREDITS_API_BASE,
   MAX_RETRIES,
   METAGRAPHO_API_BASE,
   METAGRAPHO_CLIENT_ID,
@@ -12,7 +13,9 @@ import {
 } from '../constants.js';
 
 /**
- * Client for the Transkribus Metagrapho ("Processing") API.
+ * Client for the Transkribus services that take the READCOOP OIDC bearer: the
+ * Metagrapho ("Processing") API and the Credits API's cost preview. Both share one token;
+ * each has its own axios instance pinned to its own host.
  *
  * Deliberately independent of services/transkribus.ts. That module speaks to a
  * different service with a different auth scheme (a JSESSIONID cookie), and its
@@ -41,6 +44,7 @@ let expiresAt = 0;
 let tokenInFlight: Promise<string> | null = null;
 
 let clientInstance: AxiosInstance | null = null;
+let creditsClientInstance: AxiosInstance | null = null;
 let tokenClientInstance: AxiosInstance | null = null;
 
 export type ProcessingBackend = 'v1' | 'v2';
@@ -101,7 +105,8 @@ class ProcessingTimeout extends Error {
 // ---------------------------------------------------------------------------
 
 /**
- * Build the error for a failed Metagrapho call.
+ * Build the error for a failed call to an OIDC-bearer service in this module
+ * (Processing or Credits).
  *
  * FIXED STRINGS AND A NUMERIC STATUS ONLY — never the response body, the status
  * text, a header, or the AxiosError as `cause`.
@@ -218,7 +223,7 @@ async function passwordGrant(): Promise<string> {
   if (!creds) {
     throw new Error(
       'TRANSKRIBUS_USER and TRANSKRIBUS_PASSWORD environment variables are required ' +
-      'for the Transkribus Processing API, or set TRANSKRIBUS_ACCESS_TOKEN directly.'
+      'for the Transkribus Processing and Credits APIs, or set TRANSKRIBUS_ACCESS_TOKEN directly.'
     );
   }
   const params = new URLSearchParams();
@@ -346,9 +351,9 @@ const PROCESSING_429_MESSAGE =
  *  what metagraphoError forbids here — so this one rejects with the same
  *  detail-free error as every other failure path.
  *
- *  A POST is never retried: the only one sent through this client submits a
+ *  A POST is never retried: the only one sent through these clients submits a
  *  job, and the vendor asks clients to stop sending jobs after a 429. */
-function attachRateLimitRetry(client: AxiosInstance): void {
+function attachRateLimitRetry(client: AxiosInstance, label: string, finalMessage: string): void {
   client.interceptors.response.use(
     (response) => response,
     async (error: AxiosError) => {
@@ -358,14 +363,14 @@ function attachRateLimitRetry(client: AxiosInstance): void {
       const state = config as unknown as Record<string, unknown>;
       const retryCount = (state.__retryCount as number) || 0;
       if (config.method === 'post' || retryCount >= MAX_RETRIES) {
-        return Promise.reject(new Error(PROCESSING_429_MESSAGE));
+        return Promise.reject(new Error(finalMessage));
       }
 
       const delay = retryDelayMs(error.response.headers['retry-after'], retryCount);
 
       state.__retryCount = retryCount + 1;
       console.error(
-        `[transkribus-mcp] Processing API rate limited. Retrying in ${delay}ms ` +
+        `[transkribus-mcp] ${label} rate limited. Retrying in ${delay}ms ` +
         `(attempt ${retryCount + 1}/${MAX_RETRIES})`
       );
 
@@ -375,7 +380,13 @@ function attachRateLimitRetry(client: AxiosInstance): void {
   );
 }
 
-function createClient(): AxiosInstance {
+/** One axios instance per service. `resolveBaseURL` runs on every request, so the
+ *  bearer attached below only ever goes to the host that resolver names. */
+function createClient(
+  resolveBaseURL: () => string,
+  label: string,
+  rateLimitMessage = `${label} request failed: rate limited after maximum retries`,
+): AxiosInstance {
   const client = axios.create({
     timeout: REQUEST_TIMEOUT,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -384,7 +395,7 @@ function createClient(): AxiosInstance {
   // Attach a fresh bearer on every request rather than baking one into the
   // instance, so a token replaced after a 401 is picked up by the replay.
   client.interceptors.request.use(async (config) => {
-    config.baseURL = getProcessingBackend() === 'v2' ? PROCESSING_V2_API_BASE : METAGRAPHO_API_BASE;
+    config.baseURL = resolveBaseURL();
     config.headers['Authorization'] = `Bearer ${await ensureToken()}`;
     return config;
   });
@@ -409,25 +420,30 @@ function createClient(): AxiosInstance {
       } catch (authErr) {
         return Promise.reject(authErr);
       }
-      console.error('[transkribus-mcp] Processing API re-authenticated after 401');
+      console.error(`[transkribus-mcp] ${label} re-authenticated after 401`);
       return client.request(config);
     }
   );
 
-  attachRateLimitRetry(client);
+  attachRateLimitRetry(client, label, rateLimitMessage);
 
   return client;
 }
 
 function getClient(): AxiosInstance {
   if (!clientInstance) {
-    clientInstance = createClient();
+    clientInstance = createClient(
+      () => (getProcessingBackend() === 'v2' ? PROCESSING_V2_API_BASE : METAGRAPHO_API_BASE),
+      'Processing API',
+      PROCESSING_429_MESSAGE,
+    );
   }
   return clientInstance;
 }
 
-/** The single request path, so every failure leaves through metagraphoError
- *  with the same context and no upstream detail can escape by another route. */
+/** The single Processing API request path, so every Processing failure leaves
+ *  through metagraphoError with the same context and no upstream detail can
+ *  escape by another route. */
 async function requestResponse<T>(
   config: AxiosRequestConfig,
   longpoll = false,
@@ -540,6 +556,43 @@ export async function metagraphoResultZip(processId: number | string): Promise<{
   };
 }
 
+/** Query parameters of the Credits API's GET /costs, as published until 2026-12-14. */
+export interface CostPreviewQuery {
+  nrOfPages: number;
+  modelType: string;
+  provider: string;
+  docType: number;
+  colId?: number;
+  modelId?: number;
+  credits?: 'USER_ONLY' | 'COLLECTION_ONLY';
+}
+
+/** Fixed to the Credits host and never routed through getProcessingBackend(), so
+ *  the backend selection cannot move this client's bearer to another host. */
+function getCreditsClient(): AxiosInstance {
+  if (!creditsClientInstance) {
+    creditsClientInstance = createClient(() => CREDITS_API_BASE, 'Credits API');
+  }
+  return creditsClientInstance;
+}
+
+/** Preview how a job would draw credits from each pool. The path is a constant and
+ *  the vendor response is returned unchanged. Redirects are not followed, so the
+ *  bearer cannot leave the Credits host. */
+export async function creditsCostPreview(query: CostPreviewQuery): Promise<unknown> {
+  try {
+    const response = await getCreditsClient().request({
+      method: 'GET',
+      url: '/costs',
+      params: query,
+      maxRedirects: 0,
+    });
+    return response.data;
+  } catch (err) {
+    throw metagraphoError('Credits API request', err);
+  }
+}
+
 /** Test-only surface for the pure helpers that have no other seam. Exported as
  *  a single namespace so it is obvious at a glance that nothing here is API. */
 export const __testing = { retryDelayMs };
@@ -551,5 +604,6 @@ export function resetMetagraphoStateForTests(): void {
   expiresAt = 0;
   tokenInFlight = null;
   clientInstance = null;
+  creditsClientInstance = null;
   tokenClientInstance = null;
 }

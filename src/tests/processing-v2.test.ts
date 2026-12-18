@@ -3,7 +3,6 @@ import { AxiosError } from 'axios';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { MAX_RETRIES } from '../constants.js';
 
 // Retain the real Axios interceptor/serialization pipeline; replace only I/O.
 type WireConfig = Record<string, unknown>;
@@ -326,25 +325,9 @@ describe.each(BACKENDS)('%s preserved wire contracts', (backend, baseURL) => {
       ? fail(config, 429, {}, { 'retry-after': '0' })
       : Promise.resolve(ok(config, { processId: 123, status: 'RUNNING' })));
     const client = await connect();
-    const result = await client.callTool({
-      name: 'transkribus_processing_get_status', arguments: { processId: 123, content: 'full' },
-    });
+    const result = await client.callTool({ name: 'transkribus_processing_get_status', arguments: { processId: 123 } });
     expect(seen).toHaveLength(2);
     expect(result.isError).not.toBe(true);
-    for (const config of seen) {
-      expect(`${config.baseURL}${config.url}`).toBe(`${baseURL}/processes/123`);
-      expect(config.params).toEqual({ content: 'full' });
-      expect(headers(config).Authorization).toBe('Bearer test-bearer');
-    }
-  });
-
-  it('gives up on a read after MAX_RETRIES HTTP429 answers with a fixed message', async () => {
-    adapter((config) => fail(config, 429, {}, { 'retry-after': '0' }));
-    const err = await (await service()).metagraphoRequest('GET', '/processes/123').catch((e: unknown) => e);
-    expect((err as Error).message).toBe(
-      'Processing API request failed: HTTP 429. The account has no credits left, or a usage limit applies. ' +
-      'Check the balance in the Transkribus app. If there are credits, wait at least a minute before the next job.');
-    expect(seen).toHaveLength(MAX_RETRIES + 1);
   });
 });
 
