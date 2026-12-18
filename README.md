@@ -4,12 +4,12 @@
 
 MCP server for the [Transkribus REST API](https://transkribus.eu/). Manage collections, documents, HTR/OCR recognition, models, and more through the Model Context Protocol.
 
-**283 tools by default**, or **285 with Processing v2**, across 24 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
+**285 tools** across 24 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
 
 > **API scope:** This server covers **four** Transkribus APIs:
 >
 > - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based, or with an [OAuth2 access token](#trpserver-oauth2-access-token-opt-in) you supply — 275 tools;
-> - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 4 `transkribus_processing_*` tools with the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`), or 6 with the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`);
+> - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 6 `transkribus_processing_*` tools on the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`) or the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`);
 > - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools;
 > - the **Dataset API** (`https://api-dataset.transkribus.org`), same OIDC bearer — 3 read-only `transkribus_dataset_*` tools that look up dataset and version IDs for model filters.
 >
@@ -279,8 +279,8 @@ These apply to both Processing backends and follow the published
 
 - **Image**: `image.base64` takes base64 data with or without a `data:` URI prefix: JPEG, PNG,
   TIFF, BMP or JPEG 2000, up to 20 MB without the prefix.
-- **Full result**: pass `content: "full"` to `transkribus_processing_get_status` (and, with v2,
-  `transkribus_processing_longpoll`) to get `content` as lossless `page-full/1` JSON
+- **Full result**: pass `content: "full"` to `transkribus_processing_get_status` or
+  `transkribus_processing_longpoll` to get `content` as lossless `page-full/1` JSON
   (`PageFullContent`): tables with their cells, non-text and nested regions, region types,
   confidence values, reading order, page size and metadata. Without it, the response is unchanged.
 - **Layout input**: `content` on `transkribus_processing_submit_image` takes the standard regions
@@ -292,21 +292,12 @@ These apply to both Processing backends and follow the published
   `baselineAccuracyThreshold`, `maxDistForMerging` and `numTextRegions`. The API no longer allows
   `textRegionClusteringType`, so a call that passes it is refused before a job is submitted.
 
-### Optional Processing v2 beta
+### Processing jobs
 
-Set `TRANSKRIBUS_PROCESSING_BACKEND=v2` in the MCP server's environment before
-starting it. The default is `v1`; invalid values fail configuration. v2 uses
-the documented staging host `https://api-staging.transkribus.org/v2`, with the
-same OIDC credentials and PAGE/ALTO XML operations as v1. Despite the host name,
-[jobs there are real and use credits](https://docs.transkribus.org/changelog). This selection affects
-the Processing tools in both the full server and `transkribus-mcp-processing`.
+Both Processing backends take the job's `processId` as a positive integer, a numeric
+string or the job's UUID. Terminal statuses are `FINISHED`, `FAILED` and `CANCELLED`.
 
-| Backend | Job identifiers | Terminal statuses | Result retention | Tools |
-|---|---|---|---|---|
-| `v1` (default) | Positive integers, including numeric strings | `FINISHED`, `FAILED` | Two days | Submit, status, PAGE XML, ALTO XML |
-| `v2` (beta, staging) | Positive integers, numeric strings, UUIDs | `FINISHED`, `FAILED`, `CANCELLED` | 24 hours after completion | The same four tools, plus longpoll and ZIP |
-
-v2 submission and status results preserve the API fields and add `terminal`,
+Submission and status results preserve the API fields and add `terminal`,
 `pollingAvailable`, and `linksByRel`. Links are indexed by their stable `rel`
 values, such as `self`, `status`, `longpoll`, `result`, and `page-result`;
 display titles do not affect behavior. An absent `longpoll` relation stops
@@ -325,7 +316,19 @@ as data; the server requests only the selected backend's documented paths.
   save it under `filename`. Downloads are limited to 20 MiB, checked for ZIP
   MIME type and signature, and do not follow redirects. HTTP 404 means no result is available.
 
-These two tools are advertised only with v2 selected. The [job guide](https://docs.transkribus.org/processing/how-jobs-work)
+### Optional Processing v2 beta
+
+Set `TRANSKRIBUS_PROCESSING_BACKEND=v2` in the MCP server's environment before
+starting it. The default is `v1`; invalid values fail configuration. v2 uses
+the documented staging host `https://api-staging.transkribus.org/v2`, with the
+same tools and OIDC credentials as v1. Despite the host name,
+[jobs there are real and use credits](https://docs.transkribus.org/changelog). This selection affects
+the Processing tools in both the full server and `transkribus-mcp-processing`.
+
+v2 keeps results for 24 hours after completion. The v1 contract does not state how long
+results are kept.
+
+The [job guide](https://docs.transkribus.org/processing/how-jobs-work)
 describes lifecycle, links, and retention; the [compatibility guide](https://docs.transkribus.org/compatibility)
 documents the Developer Platform's existing `/v2/processes` contract.
 
@@ -360,7 +363,7 @@ REST API.
 
 | Command | Domains | Tools |
 |---|---|---|
-| `transkribus-mcp-server` | All 24 domains | 283 (285 with v2) |
+| `transkribus-mcp-server` | All 24 domains | 285 |
 | `transkribus-mcp-collections` | Auth, Collections (core/docs/pages/users/crowd/editdecl/credits/stats/labels/activity/tags) | 121 |
 | `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 59 |
 | `transkribus-mcp-transcription` | Auth, Recognition, Layout Analysis, PyLaia, P2PaLA, DU | 45 |
@@ -368,7 +371,7 @@ REST API.
 | `transkribus-mcp-models` | Auth, Models, Datasets | 21 |
 | `transkribus-mcp-jobs` | Auth, Jobs, Actions | 19 |
 | `transkribus-mcp-search` | Auth, Search, KWS | 15 |
-| `transkribus-mcp-processing` | Processing — no legacy auth tools | 4 (6 with v2) |
+| `transkribus-mcp-processing` | Processing — no legacy auth tools | 6 |
 
 Use split servers to reduce context size — pick only the splits you need.
 

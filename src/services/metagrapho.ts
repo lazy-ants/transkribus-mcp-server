@@ -80,11 +80,10 @@ export interface ProcessingStatusQuery {
   content?: 'full';
 }
 
-/** Keep the vendor response intact and expose lifecycle information for v2.
+/** Keep the vendor response intact and add lifecycle information.
  * Titles are display text; only rel identifies an operation. Link URLs are
  * returned as data and never followed with our bearer token. */
 export function describeProcessingJob(job: ProcessingJob): ProcessingJob {
-  if (getProcessingBackend() === 'v1') return job;
   const linksByRel = Object.fromEntries(
     (job.links ?? []).map((link) => [link.rel, link])
   );
@@ -95,12 +94,6 @@ export function describeProcessingJob(job: ProcessingJob): ProcessingJob {
     pollingAvailable: !terminal && Object.hasOwn(linksByRel, 'longpoll'),
     linksByRel,
   };
-}
-
-function requireV2(): void {
-  if (getProcessingBackend() !== 'v2') {
-    throw new Error('This operation requires TRANSKRIBUS_PROCESSING_BACKEND=v2');
-  }
 }
 
 class ProcessingTimeout extends Error {
@@ -501,7 +494,6 @@ export async function metagraphoLongpoll(
   processId: number | string,
   query: ProcessingStatusQuery & { interval?: number } = {}
 ): Promise<unknown> {
-  requireV2();
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
@@ -535,7 +527,6 @@ export async function metagraphoLongpoll(
 export async function metagraphoResultZip(processId: number | string): Promise<{
   filename: string; mimeType: string; encoding: string; byteLength: number; data: string;
 }> {
-  requireV2();
   const response = await requestResponse<ArrayBuffer>({
     method: 'GET',
     url: `/processes/${encodeURIComponent(processId)}/result`,

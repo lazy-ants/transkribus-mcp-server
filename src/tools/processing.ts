@@ -19,13 +19,15 @@ import { intCoerce } from '../schemas/common.js';
  * Developer Platform staging contract at api-staging.transkribus.org/v2/openapi.json.
  */
 
-const NumericProcessIdSchema = intCoerce(z.number().int().positive());
-// Give v2 discovery a typed input before coercion; the v1 input schema stays
-// unchanged. The final numeric schema still rejects unsafe or nonpositive IDs.
-const V2NumericProcessIdSchema = z.union([
+// The inner union gives tools/list a typed input before coercion. The final
+// numeric schema still rejects unsafe or nonpositive IDs.
+const NumericProcessIdSchema = z.union([
   z.number().int().positive(),
   z.string().regex(/^-?\d+$/),
-]).pipe(NumericProcessIdSchema as z.ZodType<number, number | string>);
+]).pipe(intCoerce(z.number().int().positive()) as z.ZodType<number, number | string>);
+const ProcessIdSchema = z
+  .union([NumericProcessIdSchema, z.string().uuid()])
+  .describe('Numeric process ID or UUID returned by the job');
 type ProcessParams = { processId: number | string };
 
 const LineDetectionObjectSchema = z
@@ -132,11 +134,9 @@ const ResultContentSchema = z
   );
 
 export function registerProcessingTools(server: McpServer): void {
+  // Both backends offer the same tools. Only the v2 contract documents how long
+  // results are kept, so only the v2 descriptions state it.
   const v2 = getProcessingBackend() === 'v2';
-  const ProcessIdSchema = (v2
-    ? z.union([V2NumericProcessIdSchema, z.string().uuid()])
-    : NumericProcessIdSchema
-  ).describe(v2 ? 'Numeric process ID or UUID returned by the job' : 'Process ID returned when the image was submitted');
   // 1. POST /processes
   server.registerTool(
     'transkribus_processing_submit_image',
@@ -176,9 +176,9 @@ export function registerProcessingTools(server: McpServer): void {
       title: 'Get Processing Status',
       description:
         'Get the status of a Processing API job, including the recognised text once it has ' +
-        (v2
-          ? 'finished. Status is CREATED, WAITING, RUNNING, FINISHED, FAILED or CANCELLED; results are kept for 24 hours after completion, and links are indexed by rel.'
-          : 'finished. Status is one of CREATED, WAITING, RUNNING, FINISHED or FAILED; results are kept for two days.'),
+        'finished. Status is CREATED, WAITING, RUNNING, FINISHED, FAILED or CANCELLED; ' +
+        (v2 ? 'results are kept for 24 hours after completion, and ' : '') +
+        'links are indexed by rel.',
       inputSchema: z.object({ processId: ProcessIdSchema, content: ResultContentSchema }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
@@ -221,14 +221,15 @@ export function registerProcessingTools(server: McpServer): void {
     )
   );
 
-  if (!v2) return;
-
+  // 5. GET /processes/longpoll/{processId}
   server.registerTool(
     'transkribus_processing_longpoll',
     {
       title: 'Longpoll Processing Status',
       description:
-        'Wait for a v2 job status observation for up to 45 seconds, with an optional polling interval in milliseconds. Returns terminal state and links by rel, or timedOut with unknown terminal state on HTTP 408 or the local deadline; results are retained for 24 hours after completion.',
+        `Wait for a ${v2 ? 'v2 ' : ''}job status observation for up to 45 seconds, with an optional polling interval in milliseconds. ` +
+        'Returns terminal state and links by rel, or timedOut with unknown terminal state on HTTP 408 or the local deadline' +
+        (v2 ? '; results are retained for 24 hours after completion.' : '.'),
       inputSchema: z.object({
         processId: ProcessIdSchema,
         interval: intCoerce(z.number().int().min(-2147483648).max(2147483647))
@@ -242,12 +243,15 @@ export function registerProcessingTools(server: McpServer): void {
     )
   );
 
+  // 6. GET /processes/{processId}/result
   server.registerTool(
     'transkribus_processing_get_result_zip',
     {
       title: 'Get Processing Result ZIP',
       description:
-        'Download a finished v2 job result as a ZIP, up to 20 MiB, returned as base64 data with filename and MIME type. Results are retained for 24 hours after completion; unavailable results return HTTP 404.',
+        `Download a finished ${v2 ? 'v2 ' : ''}job result as a ZIP, up to 20 MiB, returned as base64 data with filename and MIME type. ` +
+        (v2 ? 'Results are retained for 24 hours after completion; unavailable' : 'Unavailable') +
+        ' results return HTTP 404.',
       inputSchema: z.object({ processId: ProcessIdSchema }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
