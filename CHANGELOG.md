@@ -10,6 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `useExistingLinePolygons` on `transkribus_pylaia_train` trains on the line polygons stored with
+  the pages instead of recalculating them, as on the Transkribus site (#152).
+
+### Fixed
+
+- `transkribus_pylaia_train` sends `omitLinesByTag`, `reverseText`, `imgType`,
+  `customAbbrevsTraining`, `customTagTraining` and `trainProperties` in `customParams`, the only
+  place where the contract has them. It sent them as top-level fields, which the contract does not
+  have, so a model could be trained on lines that the caller wanted to leave out. A call without
+  these options sends the same request as before (#152).
+
 ## [6.0.0] — 2026-12-18
 
 Breaking: 27 tools are removed (see Removed): 21 that call routes TrpServer does not have, 3

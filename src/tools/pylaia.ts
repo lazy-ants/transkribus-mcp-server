@@ -136,6 +136,7 @@ export interface PylaiaTrainBodyInput {
   learning_rate?: number;
   batch_size?: number;
   noTrainingDefaults?: boolean;
+  omitLinesByTag?: string[];
   [key: string]: unknown;
 }
 
@@ -161,8 +162,26 @@ export function buildPylaiaTrainBody(params: PylaiaTrainBodyInput): Record<strin
     noTrainingDefaults,
     trainList,
     testList,
+    omitLinesByTag = [],
+    reverseText,
+    imgType,
+    customAbbrevsTraining,
+    customTagTraining,
+    trainProperties,
+    useExistingLinePolygons,
     ...body
   } = params;
+
+  // GOTCHA: the contract has the page options only inside customParams, not at the top level (#152).
+  // TrpServer reads a list as numbered keys: omitLinesByTag.0, omitLinesByTag.1, …
+  const customParams: Record<string, string> = {};
+  const pageOptions = {
+    reverseText, imgType, customAbbrevsTraining, customTagTraining, trainProperties, useExistingLinePolygons,
+  };
+  for (const [key, value] of Object.entries(pageOptions)) {
+    if (value !== undefined) customParams[key] = String(value);
+  }
+  omitLinesByTag.forEach((tag, i) => { customParams[`omitLinesByTag.${i}`] = tag; });
 
   // Build shortcuts as a key-value map; applied last so they win over trainCtcPars overrides.
   const shortcuts: Record<string, string> = {};
@@ -192,6 +211,7 @@ export function buildPylaiaTrainBody(params: PylaiaTrainBodyInput): Record<strin
   // GOTCHA: API expects trainList: {train: [{docId, pageList: {pages: [{pageId}]}}]}, not flat [{docId, pageId}].
   return {
     ...body,
+    ...(Object.keys(customParams).length > 0 && { customParams: toParameterMap(customParams) }),
     ...trainingConfig,
     ...(trainList && trainList.length > 0 && { trainList: { train: groupPagesByDoc(trainList) } }),
     ...(testList && testList.length > 0 && { testList: { test: groupPagesByDoc(testList) } }),
@@ -224,10 +244,13 @@ export function registerPylaiaTools(server: McpServer): void {
         testListFile: z.string().optional().describe('Absolute path to JSON file containing test page list array of {docId, pageId} objects. Example: /tmp/transkribus-training/test_list.json'),
         omitLinesByTag: z.array(z.string()).optional().describe('Tags of lines to omit from training'),
         reverseText: z.boolean().optional().describe('Whether to reverse text direction'),
-        imgType: z.string().optional().describe('Image type'),
+        imgType: z.string().optional().describe('Image version to train on: "orig" (server default) or "compressed"'),
         customAbbrevsTraining: z.boolean().optional().describe('Enable custom abbreviations training'),
         customTagTraining: z.boolean().optional().describe('Enable custom tag training'),
         trainProperties: z.boolean().optional().describe('Enable training properties'),
+        useExistingLinePolygons: z.boolean().optional().describe(
+          'Use the line polygons stored with the pages instead of recalculating them (server default false)'
+        ),
 
         // --- Training configuration parameters (UI defaults applied automatically) ---
         textFeatsCfg: TextFeatsCfgSchema.optional().describe(

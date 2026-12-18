@@ -111,6 +111,46 @@ describe('buildPylaiaTrainBody', () => {
     });
   });
 
+  // The contract has these options only inside customParams, not at the top level (#152).
+  describe('page options in customParams', () => {
+    it.each([{}, { noTrainingDefaults: true }])('sends every option as a string entry, none at the top level (%o)', (mode) => {
+      const options = {
+        omitLinesByTag: ['unclear', 'gap'],
+        reverseText: true,
+        imgType: 'compressed',
+        customAbbrevsTraining: true,
+        customTagTraining: true,
+        trainProperties: true,
+        useExistingLinePolygons: true,
+      };
+      const body = buildPylaiaTrainBody({ ...mode, ...options });
+      expect(body.customParams).toEqual({
+        entry: [
+          { key: 'reverseText', value: 'true' },
+          { key: 'imgType', value: 'compressed' },
+          { key: 'customAbbrevsTraining', value: 'true' },
+          { key: 'customTagTraining', value: 'true' },
+          { key: 'trainProperties', value: 'true' },
+          { key: 'useExistingLinePolygons', value: 'true' },
+          { key: 'omitLinesByTag.0', value: 'unclear' },
+          { key: 'omitLinesByTag.1', value: 'gap' },
+        ],
+      });
+      for (const name of Object.keys(options)) expect(body).not.toHaveProperty(name);
+    });
+
+    it('sends an explicit false, and nothing the caller left out', () => {
+      const body = buildPylaiaTrainBody({ reverseText: false });
+      expect(body.customParams).toEqual({ entry: [{ key: 'reverseText', value: 'false' }] });
+    });
+
+    it.each([{}, { noTrainingDefaults: true }, { omitLinesByTag: [] }])('has no customParams without an option (%o)', (params) => {
+      const body = buildPylaiaTrainBody(params);
+      expect(body).not.toHaveProperty('customParams');
+      expect(body).not.toHaveProperty('omitLinesByTag');
+    });
+  });
+
   describe('trainList / testList grouping', () => {
     it('groups trainList pages by docId into nested pageList shape', () => {
       const body = buildPylaiaTrainBody({
