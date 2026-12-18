@@ -141,30 +141,6 @@ export function registerCollectionCoreTools(server: McpServer): void {
     handleToolRequest(async (params) => transkribusRequest('POST', '/collections/findDocuments', params))
   );
 
-  // 7. GET /collections/findDocuments_old
-  server.registerTool(
-    'transkribus_coll_find_documents_old',
-    {
-      title: 'Find Documents (Legacy)',
-      description: 'Search for documents using the legacy endpoint.',
-      inputSchema: z.object({
-        title: z.string().optional().describe('Filter by document title'),
-        author: z.string().optional().describe('Filter by author'),
-        collId: z.number().int().optional().describe('Filter by collection ID'),
-        docId: z.number().int().optional().describe('Filter by document ID'),
-        exactMatch: z.boolean().optional().describe('Require exact match'),
-        descr: z.string().optional().describe('Filter by description'),
-        writer: z.string().optional().describe('Filter by writer'),
-        id: z.number().int().optional().describe('Filter by ID'),
-        uploaderId: z.number().int().optional().describe('Filter by uploader ID'),
-        caseSensitive: z.boolean().optional().default(false).describe('Case sensitive search'),
-        ...PaginationParams,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => transkribusRequest('GET', '/collections/findDocuments_old', undefined, params))
-  );
-
   // 8. POST /collections/iob
   server.registerTool(
     'transkribus_coll_create_iob_import',
@@ -441,20 +417,6 @@ export function registerCollectionCoreTools(server: McpServer): void {
       if (doDeleteImportSource !== undefined) form.append('doDeleteImportSource', String(doDeleteImportSource));
       return transkribusUpload(`/collections/${collId}/createDocFromPdf`, form);
     })
-  );
-
-  // 23. POST /collections/{collId}/deleteEmptyCollection
-  server.registerTool(
-    'transkribus_coll_delete_empty',
-    {
-      title: 'Delete Empty Collection',
-      description: 'Delete a collection only if it is empty.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => transkribusRequest('POST', `/collections/${params.collId}/deleteEmptyCollection`))
   );
 
   // 24. POST /collections/{collId}/duplicate
