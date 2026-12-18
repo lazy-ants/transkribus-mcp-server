@@ -5,7 +5,7 @@ import { transkribusRequest, transkribusUpload } from '../services/transkribus.j
 import { handleToolRequest } from '../helpers.js';
 import { CollIdSchema, DocIdSchema, PaginationParams, UserIdSchema, paginationWithDefaults, queryList } from '../schemas/common.js';
 import { ExportDocsSchema, ExportOptionsShape, buildDocumentSelection, buildExportParameters } from '../schemas/export.js';
-import { appendBytesPart, appendFilePart, appendTextPart, exactlyOneOf, readLocalPdf } from '../uploads-io.js';
+import { appendBytesPart, appendFilePart, appendTextPart, exactlyOneOf, readLocalPdf, resolvePayload } from '../uploads-io.js';
 
 export function registerCollectionCoreTools(server: McpServer): void {
   // 1. GET /collections
@@ -139,22 +139,6 @@ export function registerCollectionCoreTools(server: McpServer): void {
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     handleToolRequest(async (params) => transkribusRequest('POST', '/collections/findDocuments', params))
-  );
-
-  // 8. POST /collections/iob
-  server.registerTool(
-    'transkribus_coll_create_iob_import',
-    {
-      title: 'IOB Import',
-      description: 'Create documents from an IOB import.',
-      inputSchema: z.object({
-        collId: CollIdSchema.optional().describe('Target collection ID'),
-        fileName: z.string().optional().describe('IOB file name'),
-        id: z.number().int().optional().describe('Document ID'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => transkribusRequest('POST', '/collections/iob', params))
   );
 
   // 9. GET /collections/list
@@ -460,16 +444,24 @@ export function registerCollectionCoreTools(server: McpServer): void {
     'transkribus_coll_ead_metadata_import',
     {
       title: 'EAD Metadata Import',
-      description: 'Import EAD metadata into a collection.',
+      description: 'Import metadata into a collection from an EAD XML document.',
       inputSchema: z.object({
         collId: CollIdSchema,
-        fileName: z.string().optional().describe('EAD file name'),
+        eadXml: z.string().min(1).optional().describe(
+          'Inline EAD XML document content. Exactly one of "eadXml" or "eadFilePath" is required.'
+        ),
+        eadFilePath: z.string().optional().describe(
+          'Absolute path to a local EAD XML file. Exactly one of "eadXml" or "eadFilePath" is required.'
+        ),
+      }).refine((v) => exactlyOneOf(v.eadXml, v.eadFilePath), {
+        message: 'Provide exactly one of "eadXml" or "eadFilePath".',
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     handleToolRequest(async (params) => {
-      const { collId, ...body } = params;
-      return transkribusRequest('POST', `/collections/${collId}/ead`, body);
+      const { collId, eadXml, eadFilePath } = params;
+      const xml = resolvePayload(eadXml, eadFilePath, 'eadXml', 'eadFilePath');
+      return transkribusRequest('POST', `/collections/${collId}/ead`, xml, undefined, { 'Content-Type': 'application/xml' });
     })
   );
 

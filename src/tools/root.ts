@@ -18,23 +18,6 @@ export function registerRootTools(server: McpServer): void {
     })
   );
 
-  // 2. POST /bugReport
-  server.registerTool(
-    'transkribus_server_bug_report',
-    {
-      title: 'Submit Bug Report',
-      description: 'Submit a bug report to the Transkribus server.',
-      inputSchema: z.object({
-        subject: z.string().describe('Bug report subject'),
-        description: z.string().describe('Detailed description of the bug'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      return transkribusRequest('POST', '/bugReport', params);
-    })
-  );
-
   // 3. GET /clientVersion
   server.registerTool(
     'transkribus_server_client_version',

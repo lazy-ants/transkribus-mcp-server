@@ -10,9 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Breaking: 21 tools that call routes TrpServer does not have are removed (see Removed).
+Breaking: 24 tools that could not do their job are removed (see Removed): 21 called routes
+TrpServer does not have, 3 never sent the file or form fields their route needs.
 The default Processing v1 backend now offers the same six tools as v2, so there are
-285 tools with either backend.
+282 tools with either backend.
 
 ### Added
 
@@ -58,6 +59,11 @@ The default Processing v1 backend now offers the same six tools as v2, so there 
     `transkribus_doc_get_train_data`, `transkribus_doc_get_validation_data`,
     `transkribus_coll_subscribe_get`, `transkribus_recog_get_add_info`.
 
+- Three tools that never sent the file or the form fields their route needs, so no call could
+  succeed. Removing tools is a breaking change (#138).
+  - `transkribus_doc_move_pages_by_image_names`: use `transkribus_page_move`, one page at a time.
+  - No replacement: `transkribus_coll_create_iob_import`, `transkribus_server_bug_report`.
+
 ### Fixed
 
 - `transkribus_page_get_plaintext` and `transkribus_doc_get_plaintext` failed on every page,
@@ -65,6 +71,19 @@ The default Processing v1 backend now offers the same six tools as v2, so there 
   transcript from `GET .../{page}/text` and return its lines in reading order, tables
   included. `transkribus_page_get_plaintext` returns the text itself instead of a JSON string
   (#137).
+- `transkribus_recog_text2image_matching` sends the transcription. Pass it as `text` or as
+  `textFilePath` (a local `.txt` or `.docx` file); exactly one is required. The request is now
+  `multipart/form-data` with the parts `file` and `jsonData`, as the Transkribus web app sends it.
+  `modelId` may be omitted when `useCurrentTranskript` is true. The contract has no page
+  selection, so the job covers the whole document and a call that passes `pages` is refused (#138).
+- `transkribus_coll_ead_metadata_import` sends the EAD document as `application/xml`, from `eadXml`
+  or `eadFilePath`; exactly one is required. It sent a JSON object with a `fileName`, and that
+  parameter is gone (#138).
+- `transkribus_page_move` sends `moveTo`, `moveToDocId` and `nrIsPageId` in the query string, where
+  the contract reads them. It sent them in a JSON body. It is also no longer marked as safe to
+  repeat, because a second call moves whichever page now has that number (#138).
+- The three #138 requests are checked against the published TrpServer 4.70.0 contract and a local
+  test server. They were not tested live, because each call changes data in a Transkribus account.
 - The v1 tool descriptions and the README no longer say that results are kept for two days.
   The current v1 contract does not state a period (#127).
 - `transkribus_page_post_transcript` sends the page as PAGE XML with
