@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- HTTP 429 from the Processing API is no longer reported as rate limiting only. The error now
+  says that the account has no credits left or that a usage limit applies, and to check the
+  balance. `transkribus_processing_submit_image` fails at once on a 429 instead of sending the
+  job again up to three times; read requests are still retried (#140).
+
 ## [5.1.0] — 2026-12-18
 
 Aligns the Processing tools with the published Transkribus API 2.0.0 contract. 304 tools by
