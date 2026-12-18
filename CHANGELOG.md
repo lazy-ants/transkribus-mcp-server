@@ -10,9 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.0.0] — 2026-12-18
+
 Breaking: 27 tools are removed (see Removed): 21 that call routes TrpServer does not have, 3
 that never sent the file or form fields their route needs, and 3 for the withdrawn Dataset
-API. The next release needs a new major version.
+API. Some inputs change too: `transkribus_page_post_transcript` takes `pageXml` or
+`pageXmlPath` instead of `body`, `transkribus_coll_ead_metadata_import` takes `eadXml` or
+`eadFilePath` instead of `fileName`, and `transkribus_recog_text2image_matching` requires
+`text` or `textFilePath` and refuses `pages` (see Fixed).
 The default Processing v1 backend now offers the same six tools as v2, so there are
 279 tools with either backend.
 
@@ -783,6 +788,7 @@ identical to 3.0.0.
 - Initial release under MIT (`io.github.lazyants/transkribus` MCP Registry
   descriptor only; npm package version was `1.0.0`).
 
+[6.0.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v6.0.0
 [5.1.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v5.1.0
 [5.0.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v5.0.0
 [4.2.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v4.2.0
