@@ -1,6 +1,6 @@
 {
   "name": "@lazyants/transkribus-mcp-server",
-  "version": "6.1.0",
+  "version": "6.1.1",
   "description": "MCP server for Transkribus REST, Processing and Credits APIs — collections, documents, recognition, models, and more. 279 tools across 23 resource domains, with an optional Processing v2 beta backend.",
   "type": "module",
   "main": "dist/index.js",

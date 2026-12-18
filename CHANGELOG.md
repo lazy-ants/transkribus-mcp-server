@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.1.1] — 2026-12-18
+
+Fixes PyLaia training for right-to-left scripts. 279 tools, as before.
+
 ### Fixed
 
 - `transkribus_pylaia_train` with `reverseText: true` also sends `reverseTextExcludeDigits`, as the
@@ -816,6 +820,7 @@ identical to 3.0.0.
 - Initial release under MIT (`io.github.lazyants/transkribus` MCP Registry
   descriptor only; npm package version was `1.0.0`).
 
+[6.1.1]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v6.1.1
 [6.1.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v6.1.0
 [6.0.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v6.0.0
 [5.1.0]: https://github.com/lazyants/transkribus-mcp-server/releases/tag/v5.1.0
