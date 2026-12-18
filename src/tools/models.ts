@@ -30,78 +30,6 @@ const releaseLevelList = () =>
   );
 
 export function registerModelTools(server: McpServer): void {
-  // 1. POST /models/
-  server.registerTool(
-    'transkribus_model_update',
-    {
-      title: 'Update Model',
-      description: 'Update a model by posting updated model data.',
-      inputSchema: z.object({
-        body: z.record(z.string(), z.unknown()).describe('Model data to update'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { body } = params;
-      return transkribusRequest('POST', '/models/', body);
-    })
-  );
-
-  // 3. GET /models/{modelId}
-  server.registerTool(
-    'transkribus_model_get',
-    {
-      title: 'Get Model',
-      description: 'Get details of a model by its ID.',
-      inputSchema: z.object({
-        modelId: ModelIdSchema,
-        collId: intCoerce(z.number().int()).optional().describe('Filter by collection ID'),
-        userid: intCoerce(z.number().int()).optional().describe('Filter by user ID'),
-        filter: z.string().optional().describe('Filter string'),
-        releaseLevel: intCoerce(z.number().int()).optional().describe('Filter by release level'),
-        prov: z.string().optional().describe('Filter by provider'),
-        centuries: z.string().optional().describe('Filter by centuries'),
-        isoLanguages: z.string().optional().describe('Filter by ISO languages'),
-        scriptTypes: z.string().optional().describe('Filter by script types'),
-        creator: z.string().optional().describe('Filter by creator'),
-        publisher: z.string().optional().describe('Filter by publisher'),
-        docType: z.string().optional().describe('Filter by document type'),
-        featured: z.boolean().optional().describe('Filter featured models'),
-        application: z.string().optional().describe('Filter by application'),
-        slug: z.string().optional().describe('Filter by slug'),
-        labels: z.string().optional().describe('Filter by labels'),
-        facetLimit: intCoerce(z.number().int()).prefault(10).describe('Facet limit'),
-        minFacetCount: intCoerce(z.number().int()).prefault(2).describe('Minimum facet count'),
-        index: paginationIndex(0),
-        nValues: paginationNValues(-1),
-        sortColumn: z.string().optional().describe('Column to sort by'),
-        sortDirection: z.string().optional().describe('Sort direction (asc/desc)'),
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { modelId, ...query } = params;
-      return transkribusRequest('GET', `/models/${modelId}`, undefined, query);
-    })
-  );
-
-  // 4. DELETE /models/{modelId}
-  server.registerTool(
-    'transkribus_model_delete',
-    {
-      title: 'Delete Model',
-      description: 'Delete a model by its ID.',
-      inputSchema: z.object({
-        modelId: ModelIdSchema,
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { modelId } = params;
-      return transkribusRequest('DELETE', `/models/${modelId}`);
-    })
-  );
-
   // 5. GET /models/{type}
   server.registerTool(
     'transkribus_model_get_by_type',
@@ -214,24 +142,6 @@ export function registerModelTools(server: McpServer): void {
     handleToolRequest(async (params) => {
       const { type, id } = params;
       return transkribusRequest('GET', `/models/${pathSeg(type)}/${id}/collections`);
-    })
-  );
-
-  // 10. GET /models/{type}/{id}/fieldParams
-  server.registerTool(
-    'transkribus_model_get_field_params',
-    {
-      title: 'Get Model Field Parameters',
-      description: 'Get the field parameters for a model by type and ID.',
-      inputSchema: z.object({
-        type: PathSegmentSchema.describe('Model family: text, layout or smartextract'),
-        id: IdSchema,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { type, id } = params;
-      return transkribusRequest('GET', `/models/${pathSeg(type)}/${id}/fieldParams`);
     })
   );
 

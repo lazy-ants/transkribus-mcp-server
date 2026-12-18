@@ -10,8 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-The default Processing v1 backend now offers the same six tools as v2. 306 tools with either
-backend (v1 had 304).
+Breaking: eleven tools whose TrpServer routes no longer exist are removed (see Removed).
+The default Processing v1 backend now offers the same six tools as v2, so there are
+295 tools with either backend.
 
 ### Added
 
@@ -20,6 +21,28 @@ backend (v1 had 304).
 - With v1, the Processing tools accept a job's UUID as `processId`, not only its number (#127).
 - With v1, submit and status results add `terminal`, `pollingAvailable` and `linksByRel` to the
   API's fields, as v2 already did. `CANCELLED` counts as a terminal status (#127).
+
+### Removed
+
+- Eleven tools that called routes TrpServer 4.70.0 no longer has. The routes were in the
+  server's route list (WADL) on 2025-12-10 and are now in neither the WADL nor the OpenAPI
+  document. The one that misled was `transkribus_model_get`: the server now reads the ID in
+  `GET /models/{modelId}` as a model type and answers 200 with an empty list, so every model
+  looked as if it did not exist. Removing tools is a breaking change (#135).
+
+  | Removed tool | Use instead |
+  |---|---|
+  | `transkribus_model_get` | `transkribus_model_get_details`, which also takes the model family as `type` |
+  | `transkribus_model_update` | `transkribus_model_update_by_type` |
+  | `transkribus_model_delete` | `transkribus_model_delete_by_type` |
+  | `transkribus_search_keyword` | `transkribus_search_fulltext`; it has no probability, fuzzy or sorting options |
+  | `transkribus_coll_find_documents_old` | `transkribus_coll_find_documents`, which takes the same filters |
+  | `transkribus_coll_delete_empty` | No equivalent. `transkribus_coll_delete` deletes a collection, but the API does not document whether it refuses one that still has documents, so check with `transkribus_coll_count_docs` first |
+  | `transkribus_model_get_field_params` | None |
+  | `transkribus_credit_handle_order` | None |
+  | `transkribus_admin_get_job_log` | None |
+  | `transkribus_admin_move_field_model` | None |
+  | `transkribus_admin_move_table_model` | None |
 
 ### Fixed
 

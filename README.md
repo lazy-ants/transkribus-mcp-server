@@ -4,11 +4,11 @@
 
 MCP server for the [Transkribus REST API](https://transkribus.eu/). Manage collections, documents, HTR/OCR recognition, models, and more through the Model Context Protocol.
 
-**306 tools** across 24 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
+**295 tools** across 24 resource domains, with 9 entry points so you can pick the right server for your MCP client's tool limit.
 
 > **API scope:** This server covers **four** Transkribus APIs:
 >
-> - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based, or with an [OAuth2 access token](#trpserver-oauth2-access-token-opt-in) you supply — 296 tools;
+> - the **legacy TrpServer REST API** (`https://transkribus.eu/TrpServer/rest`), session-based, or with an [OAuth2 access token](#trpserver-oauth2-access-token-opt-in) you supply — 285 tools;
 > - the **Processing API**, OIDC bearer auth via `account.readcoop.eu` — 6 `transkribus_processing_*` tools on the default Metagrapho v1 backend (`https://transkribus.eu/processing/v1`) or the optional Developer Platform v2 beta (`https://api-staging.transkribus.org/v2`);
 > - the **Credits API** (`https://api-credit.transkribus.org`), same OIDC bearer — 1 read-only tool, `transkribus_credit_preview_costs`, which previews how a job would draw credits from the team, scholar and top-up pools;
 > - the **Dataset API** (`https://api-dataset.transkribus.org`), same OIDC bearer — 3 read-only `transkribus_dataset_*` tools that look up dataset and version IDs for model filters.
@@ -363,14 +363,14 @@ REST API.
 
 | Command | Domains | Tools |
 |---|---|---|
-| `transkribus-mcp-server` | All 24 domains | 306 |
-| `transkribus-mcp-collections` | Auth, Collections (core/docs/pages/users/crowd/editdecl/credits/stats/labels/activity/tags) | 132 |
-| `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 63 |
+| `transkribus-mcp-server` | All 24 domains | 295 |
+| `transkribus-mcp-collections` | Auth, Collections (core/docs/pages/users/crowd/editdecl/credits/stats/labels/activity/tags) | 130 |
+| `transkribus-mcp-admin` | Auth, Admin, Credits, Uploads, Labels, Files, System, Root | 59 |
 | `transkribus-mcp-transcription` | Auth, Recognition, Layout Analysis, PyLaia, P2PaLA, DU | 46 |
 | `transkribus-mcp-users` | Auth, Users, Crowdsourcing, eLearning | 29 |
-| `transkribus-mcp-models` | Auth, Models, Datasets | 25 |
+| `transkribus-mcp-models` | Auth, Models, Datasets | 21 |
 | `transkribus-mcp-jobs` | Auth, Jobs, Actions | 19 |
-| `transkribus-mcp-search` | Auth, Search, KWS | 16 |
+| `transkribus-mcp-search` | Auth, Search, KWS | 15 |
 | `transkribus-mcp-processing` | Processing — no legacy auth tools | 6 |
 
 Use split servers to reduce context size — pick only the splits you need.

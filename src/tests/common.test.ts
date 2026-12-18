@@ -229,7 +229,7 @@ describe('path segment guard — interpolation layer builds a percent-encoded UR
   });
 });
 
-describe('path segment guard — registered tool schemas (runtime, 17 tools / 18 fields)', () => {
+describe('path segment guard — registered tool schemas (runtime, 16 tools / 17 fields)', () => {
   const server = new McpServer({ name: 'test', version: '0.0.0' });
   registerAdminTools(server);
   registerModelTools(server);
@@ -248,7 +248,6 @@ describe('path segment guard — registered tool schemas (runtime, 17 tools / 18
     transkribus_model_update_by_type: ['type'],
     transkribus_model_delete_by_type: ['type'],
     transkribus_model_list_collections: ['type'],
-    transkribus_model_get_field_params: ['type'],
     transkribus_model_get_train_data: ['type'],
     transkribus_model_get_train_data_docs: ['type'],
     transkribus_model_get_train_data_stats: ['type'],
@@ -263,9 +262,9 @@ describe('path segment guard — registered tool schemas (runtime, 17 tools / 18
     fields.map((field) => [tool, field] as const)
   );
 
-  it('lists exactly 17 tools / 18 (tool, field) pairs', () => {
-    expect(Object.keys(PATH_SEGMENT_FIELDS).length).toBe(17);
-    expect(entries.length).toBe(18);
+  it('lists exactly 16 tools / 17 (tool, field) pairs', () => {
+    expect(Object.keys(PATH_SEGMENT_FIELDS).length).toBe(16);
+    expect(entries.length).toBe(17);
   });
 
   it.each(entries)('%s field "%s" is wired to PathSegmentSchema behavior', (toolName, field) => {
@@ -335,19 +334,19 @@ describe('path segment guard — source-level exhaustive contract (independent o
     }
   });
 
-  it('totals exactly 18 pathSeg() interpolations and 18 PathSegmentSchema declarations', () => {
+  it('totals exactly 17 pathSeg() interpolations and 17 PathSegmentSchema declarations', () => {
     let totalInterpolations = 0;
     let totalSchemaDecls = 0;
     for (const { text } of blocks) {
       totalInterpolations += matchAll(PATH_SEG_CALL_RE, text).length;
       totalSchemaDecls += new Set(matchAll(PATH_SEG_SCHEMA_RE, text)).size;
     }
-    // 18 = reportType + reportTime + jobImpl (x2 separate tool declarations) + type (x14).
+    // 17 = reportType + reportTime + jobImpl (x2 separate tool declarations) + type (x13).
     // A newly-added tool that copy-pastes the old `type: z.string()` pattern, or
     // that pathSeg()-wraps an interpolation without switching its schema field,
-    // drifts one of these counts away from 18 and fails here.
-    expect(totalInterpolations).toBe(18);
-    expect(totalSchemaDecls).toBe(18);
+    // drifts one of these counts away from 17 and fails here.
+    expect(totalInterpolations).toBe(17);
+    expect(totalSchemaDecls).toBe(17);
   });
 });
 
