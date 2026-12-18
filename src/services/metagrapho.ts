@@ -75,6 +75,11 @@ export interface ProcessingJob {
   [key: string]: unknown;
 }
 
+/** Query parameters shared by the status and longpoll routes. */
+export interface ProcessingStatusQuery {
+  content?: 'full';
+}
+
 /** Keep the vendor response intact and expose lifecycle information for v2.
  * Titles are display text; only rel identifies an operation. Link URLs are
  * returned as data and never followed with our bearer token. */
@@ -456,9 +461,10 @@ async function request<T>(config: AxiosRequestConfig): Promise<T> {
 export async function metagraphoRequest<T = unknown>(
   method: Method,
   path: string,
-  data?: unknown
+  data?: unknown,
+  params?: ProcessingStatusQuery
 ): Promise<T> {
-  return request<T>({ method, url: path, data });
+  return request<T>({ method, url: path, data, params });
 }
 
 /** XML request against the Metagrapho API. The PAGE and ALTO endpoints return
@@ -476,7 +482,10 @@ export async function metagraphoRequestText(path: string): Promise<string> {
 
 /** One bounded longpoll call. A 200 is a status observation, not proof of a
  * terminal state; a timeout contains no newly observed status. */
-export async function metagraphoLongpoll(processId: number | string, interval?: number): Promise<unknown> {
+export async function metagraphoLongpoll(
+  processId: number | string,
+  query: ProcessingStatusQuery & { interval?: number } = {}
+): Promise<unknown> {
   requireV2();
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -491,7 +500,7 @@ export async function metagraphoLongpoll(processId: number | string, interval?: 
       requestResponse<ProcessingJob>({
         method: 'GET',
         url: `/processes/longpoll/${encodeURIComponent(processId)}`,
-        params: interval === undefined ? undefined : { interval },
+        params: query,
         signal: controller.signal,
         timeout: PROCESSING_LONGPOLL_TIMEOUT_MS,
       }, true),

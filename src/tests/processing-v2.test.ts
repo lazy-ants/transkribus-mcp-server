@@ -164,6 +164,18 @@ describe('Processing backend selection and MCP discovery', () => {
     expect(result.isError).not.toBe(true);
     expect(seen[0].params).toEqual({ interval });
   });
+
+  it('sends content=full on longpoll, alone or with an interval, and rejects other values', async () => {
+    const client = await connect();
+    const poll = (args: Record<string, unknown>) =>
+      client.callTool({ name: 'transkribus_processing_longpoll', arguments: { processId: UUID, ...args } });
+    expect((await poll({ content: 'full' })).isError).not.toBe(true);
+    expect(seen[0].params).toEqual({ content: 'full' });
+    expect((await poll({ content: 'full', interval: 500 })).isError).not.toBe(true);
+    expect(seen[1].params).toEqual({ content: 'full', interval: 500 });
+    expect((await poll({ content: 'lite' })).isError).toBe(true);
+    expect(seen).toHaveLength(2);
+  });
 });
 
 describe.each([['v1', V1], ['v2', V2]])('%s preserved wire contracts', (backend, baseURL) => {
@@ -189,6 +201,39 @@ describe.each([['v1', V1], ['v2', V2]])('%s preserved wire contracts', (backend,
     expect(JSON.parse(String(seen[1].data))).toEqual(body);
     expect(headers(seen[1]).Authorization).toBe('Bearer fresh-access');
     expect(headers(seen[1]).Cookie).toBeUndefined();
+  });
+
+  it('sends content=full on status only when asked, and rejects other values', async () => {
+    const client = await connect();
+    const status = (args: Record<string, unknown>) =>
+      client.callTool({ name: 'transkribus_processing_get_status', arguments: { processId: 123, ...args } });
+    expect((await status({})).isError).not.toBe(true);
+    expect(`${seen[0].baseURL}${seen[0].url}`).toBe(`${baseURL}/processes/123`);
+    expect(seen[0].params).toEqual({});
+    expect((await status({ content: 'full' })).isError).not.toBe(true);
+    expect(`${seen[1].baseURL}${seen[1].url}`).toBe(`${baseURL}/processes/123`);
+    expect(seen[1].params).toEqual({ content: 'full' });
+    expect((await status({ content: 'lite' })).isError).toBe(true);
+    expect(seen).toHaveLength(2);
+  });
+
+  it('never sends textRegionClusteringType and forwards page-full/1 content and data URIs unchanged', async () => {
+    const client = await connect();
+    const lineDetection = { modelId: 49272, numTextRegions: 1.6 };
+    const body = {
+      config: { textRecognition: { htrId: 38230 }, lineDetection },
+      image: { base64: 'data:image/png;base64,AAAA' },
+      content: { schema: 'page-full/1', regions: [{ type: 'TableRegion', id: 't1', cells: [{ row: 0, col: 0 }] }] },
+    };
+    const result = await client.callTool({
+      name: 'transkribus_processing_submit_image',
+      arguments: {
+        ...body,
+        config: { ...body.config, lineDetection: { ...lineDetection, textRegionClusteringType: 'mixed' } },
+      },
+    });
+    expect(result.isError).not.toBe(true);
+    expect(JSON.parse(String(seen[0].data))).toEqual(body);
   });
 
   it.each(['page', 'alto'])('returns raw %s XML with the existing MIME contract', async (format) => {
@@ -294,7 +339,7 @@ describe('v2 longpoll timeouts', () => {
     const result = await client.callTool({ name: 'transkribus_processing_longpoll', arguments: { processId: UUID } });
     expect(result.isError).not.toBe(true);
     expect(result.structuredContent).toEqual({ processId: UUID, timedOut: true, terminal: null });
-    expect(seen[0].params).toBeUndefined();
+    expect(seen[0].params).toEqual({});
     expect(JSON.stringify(result)).not.toContain('secret');
     expect(JSON.stringify(result)).not.toContain('FINISHED');
   });
