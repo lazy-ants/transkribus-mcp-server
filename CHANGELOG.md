@@ -10,6 +10,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `content: "full"` on `transkribus_processing_get_status` and, with v2,
+  `transkribus_processing_longpoll` returns the job's `content` as lossless `page-full/1` JSON
+  (tables and cells, non-text and nested regions, confidence values, reading order, page
+  metadata). Such a result can be sent back unchanged as the `content` of a new job on the same
+  image. Without the parameter, requests and responses are unchanged (#128).
+
+### Removed
+
+- `lineDetection.textRegionClusteringType` is gone from the
+  `transkribus_processing_submit_image` schema. Transkribus API 2.0.0 does not allow the field.
+  A client that still passes it gets it dropped, as with any unknown field, so the request stays
+  valid (#128).
+
+### Fixed
+
+- `image.base64` accepts a `data:` URI prefix, as the API documents; it was rejected locally
+  before any request was sent. The 20 MB limit counts the image data without the prefix, and
+  the descriptions name all accepted formats: JPEG, PNG, TIFF, BMP and JPEG 2000 (#128).
+
 ## [5.0.0] — 2026-12-13
 
 Breaking: five tools that could not do their job are removed (see Removed). Everything else

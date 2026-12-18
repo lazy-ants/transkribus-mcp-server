@@ -469,6 +469,22 @@ describe('Processing tool schemas', () => {
     expect(schema.properties!.config.properties.textRecognition.required).toContain('htrId');
   });
 
+  it('advertises exactly the lineDetection fields the API allows', async () => {
+    // LineDetectionConfig sets additionalProperties: false, so any other advertised
+    // field leads a client into a request the API defines as invalid.
+    const tools = await registeredTools();
+    const schema = z.toJSONSchema(tools['transkribus_processing_submit_image'].inputSchema!, {
+      io: 'input',
+    }) as { properties?: Record<string, any> };
+    expect(Object.keys(schema.properties!.config.properties.lineDetection.properties).sort()).toEqual([
+      'baselineAccuracyThreshold',
+      'maxDistForMerging',
+      'minimalBaselineLength',
+      'modelId',
+      'numTextRegions',
+    ]);
+  });
+
   it('accepts exactly one of imageUrl or base64, and rejects both or neither', async () => {
     const tools = await registeredTools();
     const schema = tools['transkribus_processing_submit_image'].inputSchema!;
@@ -507,9 +523,9 @@ describe('Processing tool schemas', () => {
 
   it('rejects malformed or oversized base64 before it is uploaded', async () => {
     // This client suppresses upstream error bodies on purpose, so an upload that
-    // the API rejects comes back as a bare "HTTP 400". Catching the two
-    // constraints the spec states (base64 alphabet, maxLength 27962027) locally
-    // is what keeps that failure actionable.
+    // the API rejects comes back as a bare "HTTP 400". Catching the two documented
+    // constraints (base64 alphabet, 20 MB per image) locally is what keeps that
+    // failure actionable.
     const tools = await registeredTools();
     const schema = tools['transkribus_processing_submit_image'].inputSchema!;
     const base = { config: { textRecognition: { htrId: 38230 } } };
@@ -520,6 +536,23 @@ describe('Processing tool schemas', () => {
     // At the cap, and MIME-wrapped with line breaks, are both fine.
     expect(schema.safeParse({ ...base, image: { base64: 'A'.repeat(27962027) } }).success).toBe(true);
     expect(schema.safeParse({ ...base, image: { base64: 'AAAA\nBBBB==' } }).success).toBe(true);
+  });
+
+  it('accepts a data: URI prefix and does not count it towards the size limit', async () => {
+    const tools = await registeredTools();
+    const schema = tools['transkribus_processing_submit_image'].inputSchema!;
+    const accepts = (base64: string) =>
+      schema.safeParse({ config: { textRecognition: { htrId: 38230 } }, image: { base64 } }).success;
+
+    expect(accepts('data:image/png;base64,iVBORw0KGgo=')).toBe(true);
+    expect(accepts('data:image/jp2;base64,AAAA\nBBBB==')).toBe(true);
+    expect(accepts('data:image/png;base64,' + 'A'.repeat(27962027))).toBe(true);
+    expect(accepts('data:image/png;base64,' + 'A'.repeat(27962028))).toBe(false);
+
+    expect(accepts('data:image/png;base64,')).toBe(false);
+    expect(accepts('data:image/png;base64,not base64!!')).toBe(false);
+    expect(accepts('data:image/png,AAAA')).toBe(false);
+    expect(accepts('data:image/png;base64,data:image/png;base64,AAAA')).toBe(false);
   });
 
   it('coerces string-encoded IDs the way MCP clients send them', async () => {

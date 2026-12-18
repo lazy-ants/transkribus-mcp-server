@@ -272,6 +272,25 @@ to them.
 On 2026-12-13 the Dataset host answered HTTP 503 to every request, so these tools have been
 verified against the published contract only, not against the live service.
 
+### Processing input and result formats
+
+These apply to both Processing backends and follow the published
+[Transkribus API 2.0.0 document](https://docs.transkribus.org/specs/transkribus-api.json).
+
+- **Image**: `image.base64` takes base64 data with or without a `data:` URI prefix: JPEG, PNG,
+  TIFF, BMP or JPEG 2000, up to 20 MB without the prefix.
+- **Full result**: pass `content: "full"` to `transkribus_processing_get_status` (and, with v2,
+  `transkribus_processing_longpoll`) to get `content` as lossless `page-full/1` JSON
+  (`PageFullContent`): tables with their cells, non-text and nested regions, region types,
+  confidence values, reading order, page size and metadata. Without it, the response is unchanged.
+- **Layout input**: `content` on `transkribus_processing_submit_image` takes the standard regions
+  and lines, or a `page-full/1` result of an earlier job on the same image, sent unchanged. The
+  API limits that input to 5 MB, 4000 regions, 2500 cells per table, 5000 lines per region and
+  200 words per line, and answers HTTP 400 when a rule is broken.
+- **Line detection**: `config.lineDetection` takes `modelId`, `minimalBaselineLength`,
+  `baselineAccuracyThreshold`, `maxDistForMerging` and `numTextRegions`. The API no longer allows
+  `textRegionClusteringType`; the server does not send it.
+
 ### Optional Processing v2 beta
 
 Set `TRANSKRIBUS_PROCESSING_BACKEND=v2` in the MCP server's environment before
@@ -293,7 +312,7 @@ polling availability, and terminal states always stop it. Link URLs are returned
 as data; the server requests only the selected backend's documented paths.
 
 - `transkribus_processing_longpoll`: pass `processId` and optionally `interval`
-  (an int32 number of milliseconds). The call returns the observed job
+  (an int32 number of milliseconds) and `content: "full"`. The call returns the observed job
   with `timedOut: false`; inspect `terminal` because HTTP 200 may contain a
   nonterminal status change. HTTP 408 or the 45-second local deadline returns
   `{ processId, timedOut: true, terminal: null }`, so callers may retry without

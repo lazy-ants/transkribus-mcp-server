@@ -8,6 +8,7 @@ import {
   metagraphoRequestText,
   metagraphoResultZip,
   type ProcessingJob,
+  type ProcessingStatusQuery,
 } from '../services/metagrapho.js';
 import { handleTextToolRequest, handleToolRequest } from '../helpers.js';
 import { intCoerce } from '../schemas/common.js';
@@ -45,10 +46,6 @@ const LineDetectionSchema = z
       .number()
       .optional()
       .describe('Regions to build from detected lines: one -1, few 1.6, medium 1.0, many 0.4'),
-    textRegionClusteringType: z
-      .enum(['horizontal', 'mixed'])
-      .optional()
-      .describe('horizontal: all lines horizontal. mixed: lines rotated by 0, 90, 180 or 270 degrees.'),
   })
   .describe('Layout analysis settings. Omit to use the service defaults.');
 
@@ -67,22 +64,32 @@ const TextRecognitionSchema = z
   })
   .describe('Text recognition settings');
 
-// The live spec caps base64 image data at 27962027 characters — the string length
-// of the documented 20 MB binary limit. Enforcing it (and the base64 alphabet)
-// here rather than letting the upload fail upstream matters more than usual for
-// this client: `metagraphoError` deliberately discards the server's wording, so
-// an oversized or malformed payload would otherwise cost a full upload and come
-// back as a bare "HTTP 400" with nothing to act on.
+// The base64 string length of the documented 20 MB image limit. Enforcing it (and
+// the base64 alphabet) here rather than letting the upload fail upstream matters
+// more than usual for this client: `metagraphoError` deliberately discards the
+// server's wording, so an oversized or malformed payload would otherwise cost a
+// full upload and come back as a bare "HTTP 400" with nothing to act on.
 const MAX_BASE64_LENGTH = 27962027;
 
 const Base64Schema = z
   .string()
   .min(1)
-  .max(MAX_BASE64_LENGTH)
   // Whitespace is allowed because MIME-wrapped base64 arrives with line breaks;
   // padding is only ever trailing.
-  .regex(/^[A-Za-z0-9+/\s]*={0,2}$/, 'Must be base64-encoded image data')
-  .describe('Base64-encoded image data (JPEG, TIFF or PNG, up to 20 MB)');
+  .regex(
+    /^(?:data:[^,]*;base64,)?[A-Za-z0-9+/\s]+={0,2}$/,
+    'Must be base64-encoded image data, with or without a data: URI prefix'
+  )
+  // The limit is on the image, so a data: URI prefix (up to the comma, which is
+  // not in the base64 alphabet) does not count towards it.
+  .refine(
+    (value) => value.length - (value.indexOf(',') + 1) <= MAX_BASE64_LENGTH,
+    'Image data must be at most 20 MB'
+  )
+  .describe(
+    'Base64-encoded image data, with or without a data: URI prefix ' +
+    '(JPEG, PNG, TIFF, BMP or JPEG 2000, up to 20 MB)'
+  );
 
 // The API models the image as `maxProperties: 1` — exactly one source. A
 // `.refine` would enforce that at runtime but is invisible to
@@ -104,6 +111,14 @@ const ImageSchema = z
   ])
   .describe('The image to process: exactly one of imageUrl or base64');
 
+const ResultContentSchema = z
+  .enum(['full'])
+  .optional()
+  .describe(
+    'full returns content as lossless page-full/1 JSON: tables and cells, non-text and nested regions, ' +
+    'region types, confidence values, reading order and page metadata. Omit for the standard content.'
+  );
+
 export function registerProcessingTools(server: McpServer): void {
   const v2 = getProcessingBackend() === 'v2';
   const ProcessIdSchema = (v2
@@ -117,7 +132,7 @@ export function registerProcessingTools(server: McpServer): void {
       title: 'Submit Image for Processing',
       description:
         'Submit a single image to the Transkribus Processing API for text recognition and ' +
-        'get back a process ID. Supply exactly one of imageUrl or base64 (JPEG, TIFF or PNG, up to 20 MB).',
+        'get back a process ID. Supply exactly one of imageUrl or base64 (JPEG, PNG, TIFF, BMP or JPEG 2000, up to 20 MB).',
       inputSchema: z.object({
         config: z
           .object({
@@ -129,7 +144,10 @@ export function registerProcessingTools(server: McpServer): void {
         content: z
           .record(z.string(), z.unknown())
           .optional()
-          .describe('Existing regions and lines. When supplied, line detection is skipped.'),
+          .describe(
+            'Existing regions and lines, or an unchanged page-full/1 result of an earlier job on the same image ' +
+            '(at most 5 MB, 4000 regions, 2500 cells per table). When lines are supplied, line detection is skipped.'
+          ),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
@@ -148,11 +166,13 @@ export function registerProcessingTools(server: McpServer): void {
         (v2
           ? 'finished. Status is CREATED, WAITING, RUNNING, FINISHED, FAILED or CANCELLED; results are kept for 24 hours after completion, and links are indexed by rel.'
           : 'finished. Status is one of CREATED, WAITING, RUNNING, FINISHED or FAILED; results are kept for two days.'),
-      inputSchema: z.object({ processId: ProcessIdSchema }),
+      inputSchema: z.object({ processId: ProcessIdSchema, content: ResultContentSchema }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    handleToolRequest(async ({ processId }: ProcessParams) =>
-      describeProcessingJob(await metagraphoRequest<ProcessingJob>('GET', `/processes/${processId}`))
+    handleToolRequest(async ({ processId, content }: ProcessParams & ProcessingStatusQuery) =>
+      describeProcessingJob(
+        await metagraphoRequest<ProcessingJob>('GET', `/processes/${processId}`, undefined, { content })
+      )
     )
   );
 
@@ -200,11 +220,12 @@ export function registerProcessingTools(server: McpServer): void {
         processId: ProcessIdSchema,
         interval: intCoerce(z.number().int().min(-2147483648).max(2147483647))
           .optional().describe('Server polling interval in milliseconds (int32)'),
+        content: ResultContentSchema,
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    handleToolRequest(async ({ processId, interval }: ProcessParams & { interval?: number }) =>
-      metagraphoLongpoll(processId, interval)
+    handleToolRequest(async ({ processId, ...query }: ProcessParams & ProcessingStatusQuery & { interval?: number }) =>
+      metagraphoLongpoll(processId, query)
     )
   );
 
