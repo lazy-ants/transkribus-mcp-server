@@ -132,11 +132,22 @@ describe('buildPylaiaTrainBody', () => {
           { key: 'customTagTraining', value: 'true' },
           { key: 'trainProperties', value: 'true' },
           { key: 'useExistingLinePolygons', value: 'true' },
+          { key: 'reverseTextExcludeDigits', value: 'true' },
           { key: 'omitLinesByTag.0', value: 'unclear' },
           { key: 'omitLinesByTag.1', value: 'gap' },
         ],
       });
       for (const name of Object.keys(options)) expect(body).not.toHaveProperty(name);
+    });
+
+    it('keeps numbers as written when it reverses the text (#154)', () => {
+      const body = buildPylaiaTrainBody({ reverseText: true });
+      expect(body.customParams).toEqual({
+        entry: [
+          { key: 'reverseText', value: 'true' },
+          { key: 'reverseTextExcludeDigits', value: 'true' },
+        ],
+      });
     });
 
     it('sends an explicit false, and nothing the caller left out', () => {
