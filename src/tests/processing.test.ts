@@ -522,10 +522,10 @@ describe('Processing tool schemas', () => {
     expect(branches).toContainEqual({ required: ['imageUrl'], forbidden: ['base64'] });
     expect(branches).toContainEqual({ required: ['base64'], forbidden: ['imageUrl'] });
 
-    // The vendor's documentation dropped image URLs while the live services still
-    // take them, so a client choosing between the two sources has to be told.
+    // The vendor's documentation dropped image URLs while the live contracts still
+    // define them, so a client choosing between the two sources has to be told.
     const byUrl = image.anyOf.find((b: any) => b.required?.includes('imageUrl'));
-    expect(byUrl.properties.imageUrl.description).toContain('documentation no longer lists it');
+    expect(byUrl.properties.imageUrl.description).toContain('no longer lists image URLs');
   });
 
   it('rejects malformed or oversized base64 before it is uploaded', async () => {
