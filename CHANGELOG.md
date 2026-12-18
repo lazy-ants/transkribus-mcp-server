@@ -30,6 +30,15 @@ The default Processing v1 backend now offers the same six tools as v2, so there 
   now say that the Transkribus documentation no longer lists image URLs. The field stays: both
   live services still name it in their own contract, and v1 accepted a submission with it on
   2026-12-18. No text recognition was run, and v2 was not sent an image URL (#134).
+- `transkribus_credit_preview_costs` says that Transkribus no longer documents the Credits API
+  (withdrawn on 2026-12-14), so it can change without notice. The call was checked live for the
+  first time on 2026-12-18 and works; the `provider` description now names two values that the
+  API accepts, `PyLaia` and `TrHtr` (#139).
+- `transkribus_recog_run_trhtr` and `transkribus_pylaia_recognize` say that the retirement of
+  stored-document recognition was announced and that Transkribus no longer publishes the
+  announcement. The dead link to it is gone from both descriptions, the README and the API
+  reference resource. The README and the resource link the vendor guide "Recognise a stored
+  page" instead. Names, inputs and requests are unchanged (#139).
 
 ### Removed
 
@@ -77,18 +86,6 @@ The default Processing v1 backend now offers the same six tools as v2, so there 
   succeed. Removing tools is a breaking change (#138).
   - `transkribus_doc_move_pages_by_image_names`: use `transkribus_page_move`, one page at a time.
   - No replacement: `transkribus_coll_create_iob_import`, `transkribus_server_bug_report`.
-
-### Changed
-
-- `transkribus_credit_preview_costs` says that Transkribus no longer documents the Credits API
-  (withdrawn on 2026-12-14), so it can change without notice. The call was checked live for the
-  first time on 2026-12-18 and works; the `provider` description now names two values that the
-  API accepts, `PyLaia` and `TrHtr` (#139).
-- `transkribus_recog_run_trhtr` and `transkribus_pylaia_recognize` say that the retirement of
-  stored-document recognition was announced and that Transkribus no longer publishes the
-  announcement. The dead link to it is gone from both descriptions, the README and the API
-  reference resource. The README and the resource link the vendor guide "Recognise a stored
-  page" instead. Names, inputs and requests are unchanged (#139).
 
 ### Fixed
 
