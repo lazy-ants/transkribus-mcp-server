@@ -115,7 +115,10 @@ const Base64Schema = z
 const ImageSchema = z
   .union([
     z.object({
-      imageUrl: z.string().url().describe('URL of a publicly reachable image file'),
+      imageUrl: z.string().url().describe(
+        'URL of a publicly reachable image file. The API still accepts it, but the ' +
+        'Transkribus documentation no longer lists it.'
+      ),
       base64: z.never().optional(),
     }),
     z.object({

@@ -278,7 +278,11 @@ These apply to both Processing backends and follow the published
 [Transkribus API 2.0.0 document](https://docs.transkribus.org/specs/transkribus-api.json).
 
 - **Image**: `image.base64` takes base64 data with or without a `data:` URI prefix: JPEG, PNG,
-  TIFF, BMP or JPEG 2000, up to 20 MB without the prefix.
+  TIFF, BMP or JPEG 2000, up to 20 MB without the prefix. `image.imageUrl` takes the address of
+  a publicly reachable image instead. The Transkribus documentation
+  [no longer lists image URLs](https://docs.transkribus.org/changelog), but on 2026-12-18 both
+  live services still named the field in their own contract, and v1 accepted a submission with it
+  (no text recognition was run). Use base64 for anything that must keep working.
 - **Full result**: pass `content: "full"` to `transkribus_processing_get_status` or
   `transkribus_processing_longpoll` to get `content` as lossless `page-full/1` JSON
   (`PageFullContent`): tables with their cells, non-text and nested regions, region types,
