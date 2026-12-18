@@ -192,43 +192,6 @@ export function registerCollectionDocumentTools(server: McpServer): void {
     })
   );
 
-  // 3. GET /collections/{collId}/{id}/collections/list
-  server.registerTool(
-    'transkribus_doc_list_collections_paged',
-    {
-      title: 'List Document Collections (Paged)',
-      description: 'List all collections a document belongs to with pagination.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        id: DocIdSchema,
-        ...PaginationParams,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, id, ...query } = params;
-      return transkribusRequest('GET', `/collections/${collId}/${id}/collections/list`, undefined, query);
-    })
-  );
-
-  // 4. GET /collections/{collId}/{id}/costs
-  server.registerTool(
-    'transkribus_doc_get_costs',
-    {
-      title: 'Get Document Costs',
-      description: 'Get the processing costs for a document.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        id: DocIdSchema,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, id } = params;
-      return transkribusRequest('GET', `/collections/${collId}/${id}/costs`);
-    })
-  );
-
   // 5. GET /collections/{collId}/{id}/docStat
   server.registerTool(
     'transkribus_doc_get_stat',
@@ -573,24 +536,6 @@ export function registerCollectionDocumentTools(server: McpServer): void {
     })
   );
 
-  // 21. DELETE /collections/{collId}/{id}/remove
-  server.registerTool(
-    'transkribus_doc_remove_from_collection',
-    {
-      title: 'Remove Document from Collection',
-      description: 'Remove a document from a collection without deleting it.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        id: DocIdSchema,
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, id } = params;
-      return transkribusRequest('DELETE', `/collections/${collId}/${id}/remove`);
-    })
-  );
-
   // 22. GET /collections/{collId}/{id}/stats
   server.registerTool(
     'transkribus_doc_get_stats',
@@ -606,42 +551,6 @@ export function registerCollectionDocumentTools(server: McpServer): void {
     handleToolRequest(async (params) => {
       const { collId, id } = params;
       return transkribusRequest('GET', `/collections/${collId}/${id}/stats`);
-    })
-  );
-
-  // 23. GET /collections/{collId}/{id}/testSet
-  server.registerTool(
-    'transkribus_doc_get_test_set',
-    {
-      title: 'Get Test Set',
-      description: 'Get the test set data for a document.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        id: DocIdSchema,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, id } = params;
-      return transkribusRequest('GET', `/collections/${collId}/${id}/testSet`);
-    })
-  );
-
-  // 24. GET /collections/{collId}/{id}/trainData
-  server.registerTool(
-    'transkribus_doc_get_train_data',
-    {
-      title: 'Get Training Data',
-      description: 'Get the training data for a document.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        id: DocIdSchema,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, id } = params;
-      return transkribusRequest('GET', `/collections/${collId}/${id}/trainData`);
     })
   );
 
@@ -687,24 +596,6 @@ export function registerCollectionDocumentTools(server: McpServer): void {
     handleToolRequest(async (params) => {
       const { collId, id, fileName, ...body } = params;
       return transkribusRequest('POST', `/collections/${collId}/${id}/updateTranscript`, body, { fileName });
-    })
-  );
-
-  // 27. GET /collections/{collId}/{id}/validationData
-  server.registerTool(
-    'transkribus_doc_get_validation_data',
-    {
-      title: 'Get Validation Data',
-      description: 'Get the validation data for a document.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        id: DocIdSchema,
-      }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, id } = params;
-      return transkribusRequest('GET', `/collections/${collId}/${id}/validationData`);
     })
   );
 
