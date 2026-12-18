@@ -221,6 +221,25 @@ describe('Metagrapho (Processing API) client', () => {
     expect(apiCalls).toBe(2); // original + one replay, then it gives up
   });
 
+  it('never swaps a rejected TRANSKRIBUS_ACCESS_TOKEN for the account login', async () => {
+    process.env.TRANSKRIBUS_ACCESS_TOKEN = 'preminted-token';
+    const seen: Record<string, unknown>[] = [];
+    setAdapter(async (cfg) => {
+      seen.push(cfg);
+      return isTokenRequest(cfg) ? ok(cfg, TOKEN_OK) : fail(cfg, 401, { error: 'expired' });
+    });
+
+    const { metagraphoRequest } = await importService();
+    await expect(metagraphoRequest('GET', '/processes/5')).rejects.toThrow(
+      /^Processing API request failed: HTTP 401$/
+    );
+    expect(seen.filter(isTokenRequest)).toHaveLength(0);
+    expect(seen.map((cfg) => (cfg.headers as Record<string, unknown>)['Authorization'])).toEqual([
+      'Bearer preminted-token',
+      'Bearer preminted-token',
+    ]);
+  });
+
   it('falls back to the password grant when a refresh fails', async () => {
     const grants: string[] = [];
     let apiCalls = 0;

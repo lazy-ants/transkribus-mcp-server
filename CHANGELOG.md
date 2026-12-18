@@ -64,8 +64,8 @@ The default Processing v1 backend now offers the same six tools as v2, so there 
   tools were never seen working. The `datasetId` and `datasetVersionId` filters of
   `transkribus_model_get_by_type` are a TrpServer feature and stay (#139).
 - `transkribus_credit_preview_costs`. Transkribus withdrew the Credits API documentation on
-  2026-12-14, and the host answered 503 to every check on 2026-12-18. The tool was never seen
-  working. There is no replacement; the account balance is in the Transkribus app. The
+  2026-12-14, and no check of the host on 2026-12-18 succeeded (503 or no answer). The tool was
+  never seen working. There is no replacement; the account balance is in the Transkribus app. The
   TrpServer tool `transkribus_credit_get_costs` stays (#139).
 
 ### Changed
