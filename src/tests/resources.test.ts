@@ -45,7 +45,7 @@ describe('reference resource — module content', () => {
     expect(REFERENCE_MD).toContain('https://api-credit.transkribus.org');
     expect(REFERENCE_MD).toContain('longer documents this API');
     expect(REFERENCE_MD).not.toContain('api-dataset.transkribus.org');
-    expect(REFERENCE_MD).toContain('282 tools across 23 domains');
+    expect(REFERENCE_MD).toContain('279 tools across 23 domains');
     expect(REFERENCE_MD).not.toContain('out of scope');
   });
 

@@ -65,6 +65,7 @@ vi.mock('../constants.js', async (importOriginal) => {
 const { registerUploadTools, buildUploadDescriptor } = await import('../tools/uploads.js');
 const { registerCollectionCoreTools } = await import('../tools/collections-core.js');
 const { registerCollectionPageTools } = await import('../tools/collections-pages.js');
+const { registerRecognitionTools } = await import('../tools/recognition.js');
 const { collectionsEntry, fullEntry, registerAll } = await import('../entries.js');
 
 type ToolHandler = (args: Record<string, unknown>) => Promise<{ isError?: boolean; content: unknown }>;
@@ -79,6 +80,7 @@ function toolsOf(register: (s: McpServer) => void): RegisteredTools {
 const uploadTools = toolsOf(registerUploadTools);
 const collectionTools = toolsOf(registerCollectionCoreTools);
 const pageTools = toolsOf(registerCollectionPageTools);
+const recognitionTools = toolsOf(registerRecognitionTools);
 
 /** Invoke a tool's handler and fail loudly if it returned an MCP error result —
  *  `handleToolRequest` swallows throws into `{ isError: true }`, so a silent
@@ -398,6 +400,7 @@ describe('content-or-path inputs accept exactly one', () => {
     [uploadTools, 'transkribus_upload_bulk_update_doc_metadata', 'csv', 'csvFilePath', {}],
     [uploadTools, 'transkribus_upload_bulk_update_isad_metadata', 'csv', 'csvFilePath', {}],
     [collectionTools, 'transkribus_coll_create_doc_from_mets', 'metsXml', 'metsFilePath', { collId: 5 }],
+    [collectionTools, 'transkribus_coll_ead_metadata_import', 'eadXml', 'eadFilePath', { collId: 5 }],
   ];
 
   it.each(cases)('%# %s rejects neither/both and accepts either alone', (tools, name, inline, path, base) => {
@@ -671,6 +674,135 @@ describe('transkribus_page_assign_plaintext — plain text body (#136)', () => {
 
   it('keeps text in required[]', () => {
     expect(requiredOf(pageTools, TOOL).sort()).toEqual(['collId', 'id', 'page', 'text']);
+  });
+});
+
+describe('transkribus_coll_ead_metadata_import — the EAD document is the XML body', () => {
+  const EAD_TOOL = 'transkribus_coll_ead_metadata_import';
+
+  it('sends inline EAD as application/xml', async () => {
+    await call(collectionTools, EAD_TOOL, { collId: 5, eadXml: '<ead><did>Müller</did></ead>' });
+
+    const req = lastRequest();
+    expect(req.method).toBe('POST');
+    expect(req.url).toBe('/rest/collections/5/ead');
+    expect(req.contentType).toBe('application/xml');
+    expect(req.body.toString('utf-8')).toBe('<ead><did>Müller</did></ead>');
+  });
+
+  it('refuses an empty inline document', () => {
+    expect(collectionTools[EAD_TOOL].inputSchema!.safeParse({ collId: 5, eadXml: '' }).success).toBe(false);
+  });
+
+  it('sends a local EAD file byte for byte', async () => {
+    await call(collectionTools, EAD_TOOL, { collId: 5, eadFilePath: utf16MetsPath });
+    expect(lastRequest().body.equals(UTF16_METS)).toBe(true);
+  });
+});
+
+describe('transkribus_recog_text2image_matching — multipart with file and jsonData parts', () => {
+  const T2I_TOOL = 'transkribus_recog_text2image_matching';
+  const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const schema = recognitionTools[T2I_TOOL].inputSchema!;
+  const base = { collId: 5, modelId: 9, docId: 7 };
+
+  /** Parse first, as the MCP server does, so the schema defaults reach the handler. */
+  const run = (args: Record<string, unknown>) =>
+    call(recognitionTools, T2I_TOOL, schema.parse(args) as Record<string, unknown>);
+
+  it('sends inline text as a text/plain file part and the document ID as a JSON part', async () => {
+    await run({ ...base, text: 'Müller\nTRP_PAGEBREAK\nGrün' });
+
+    const req = lastRequest();
+    expect(req.method).toBe('POST');
+    const url = new URL(req.url, 'http://localhost');
+    expect(url.pathname).toBe('/rest/recognition/5/9/text2ImageMatching');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      credits: 'AUTO',
+      doNotDeleteWorkDir: 'true',
+      preserveLineOrder: 'false',
+      keepUnmatchedLines: 'false',
+      useSourceLineFeeds: 'true',
+      addNotMatchedTextInLastLine: 'true',
+      useCurrentTranskript: 'false',
+      allowDoubleMatching: 'false',
+      reductionMethod: '0',
+      blockThresh: '0',
+      lineThresh: '0.45',
+    });
+
+    const parts = multipartParts(req);
+    expect(parts.map((p) => p.name)).toEqual(['file', 'jsonData']);
+    const [file, jsonData] = parts;
+    expect(file.filename).toBe('transcription.txt');
+    expect(file.contentType).toBe('text/plain');
+    expect(file.body.toString('utf-8')).toBe('Müller\nTRP_PAGEBREAK\nGrün');
+    expect(jsonData.contentType).toBe('application/json');
+    expect(JSON.parse(jsonData.body.toString('utf-8'))).toEqual({ docId: 7 });
+  });
+
+  it.each([
+    ['transcription.txt', 'text/plain', LATIN1_CSV],
+    ['Transcription.DOCX', DOCX, PDF_BYTES],
+  ])('sends the bytes of %s as %s', async (fileName, mediaType, bytes) => {
+    const textFilePath = join(fixtureDir, fileName);
+    writeFileSync(textFilePath, bytes);
+    await run({ ...base, textFilePath });
+
+    const [file] = multipartParts(lastRequest());
+    expect(file.filename).toBe(fileName);
+    expect(file.contentType).toBe(mediaType);
+    expect(file.body.equals(bytes)).toBe(true);
+  });
+
+  it('uses model -1 when it matches against the stored text', async () => {
+    await run({ collId: 5, docId: 7, text: 'x', useCurrentTranskript: true });
+
+    const url = new URL(lastRequest().url, 'http://localhost');
+    expect(url.pathname).toBe('/rest/recognition/5/-1/text2ImageMatching');
+    expect(url.searchParams.get('useCurrentTranskript')).toBe('true');
+  });
+
+  it.each([
+    ['no transcription', { ...base }],
+    ['both text and a file', { ...base, text: 'x', textFilePath: '/tmp/x.txt' }],
+    ['an empty text', { ...base, text: '' }],
+    ['a page selection', { ...base, text: 'x', pages: '2-4' }],
+    ['a file that is neither .txt nor .docx', { ...base, textFilePath: '/tmp/id_rsa' }],
+    ['no model without stored text', { collId: 5, docId: 7, text: 'x' }],
+  ])('rejects %s', (_label, args) => {
+    expect(schema.safeParse(args).success).toBe(false);
+  });
+
+  it('requires collId and docId', () => {
+    expect(requiredOf(recognitionTools, T2I_TOOL).sort()).toEqual(['collId', 'docId']);
+  });
+});
+
+describe('transkribus_page_move — the target is in the query string', () => {
+  it('sends moveTo, moveToDocId and nrIsPageId as query params and no body', async () => {
+    await call(pageTools, 'transkribus_page_move', {
+      collId: 5, id: 7, page: 3, moveTo: 1, moveToDocId: 9, nrIsPageId: false,
+    });
+
+    const req = lastRequest();
+    const url = new URL(req.url, 'http://localhost');
+    expect(req.method).toBe('POST');
+    expect(url.pathname).toBe('/rest/collections/5/7/3');
+    expect(Object.fromEntries(url.searchParams)).toEqual({ moveTo: '1', moveToDocId: '9', nrIsPageId: 'false' });
+    expect(req.body).toHaveLength(0);
+  });
+});
+
+describe('tools that never sent the file their route needs are gone', () => {
+  const fullTools = toolsOf((server) => registerAll(server, fullEntry));
+
+  it.each([
+    'transkribus_coll_create_iob_import',
+    'transkribus_doc_move_pages_by_image_names',
+    'transkribus_server_bug_report',
+  ])('%s is no longer registered', (name) => {
+    expect(fullTools[name]).toBeUndefined();
   });
 });
 

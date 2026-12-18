@@ -1,8 +1,12 @@
+import { basename } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { transkribusRequest } from '../services/transkribus.js';
+import { transkribusRequest, transkribusUpload } from '../services/transkribus.js';
 import { handleToolRequest } from '../helpers.js';
+import { appendBytesPart, exactlyOneOf, readLocalFile } from '../uploads-io.js';
 import { CollIdSchema, DocIdSchema, PageNrSchema, ModelIdSchema, IdSchema, PaginationParams, paginationIndex, paginationNValues } from '../schemas/common.js';
+
+const DOCX_MEDIA_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 export function registerRecognitionTools(server: McpServer): void {
   // 1. GET /recognition/atr
@@ -559,33 +563,61 @@ export function registerRecognitionTools(server: McpServer): void {
   );
 
   // 30. POST /recognition/{collId}/{modelId}/text2ImageMatching
+  // GOTCHA: the OpenAPI names the multipart parts `file` and `jsonData` but not
+  // what jsonData holds. The Transkribus web app sends `{"docId":…}` as an
+  // application/json part, takes only .txt and .docx files, and sends model -1
+  // when it matches against stored text. The contract has no page selection.
   server.registerTool(
     'transkribus_recog_text2image_matching',
     {
       title: 'Run Text2Image Matching',
-      description: 'Run Text2Image matching using a specific model in a collection.',
+      description: 'Start a job that matches an existing transcription to the page images of a whole document.',
       inputSchema: z.object({
         collId: CollIdSchema,
-        modelId: ModelIdSchema,
+        modelId: ModelIdSchema.optional().describe(
+          'ID of the text recognition model to match with. Required unless "useCurrentTranskript" is true.'
+        ),
         docId: DocIdSchema,
-        pages: z.string().optional().describe('Page range (e.g. "1-5")'),
+        text: z.string().min(1).optional().describe(
+          'Inline transcription, with TRP_PAGEBREAK at the end of each page if known. Exactly one of "text" or "textFilePath" is required.'
+        ),
+        textFilePath: z.string().refine((p) => /\.(txt|docx)$/i.test(p), 'Must be a .txt or .docx file').optional().describe(
+          'Absolute path to a local .txt or .docx transcription. Exactly one of "text" or "textFilePath" is required.'
+        ),
+        // z.object drops unknown keys silently, which would start a paid job on the
+        // whole document for a caller who asked for a few pages.
+        pages: z.string().optional().refine(
+          (v) => v === undefined, '"pages" is not supported: the job always covers the whole document; remove it'
+        ).describe('Not supported: the job always covers the whole document'),
         credits: z.string().optional().default('AUTO').describe('Credits parameter'),
         doNotDeleteWorkDir: z.boolean().optional().default(true).describe('Do not delete work directory'),
         preserveLineOrder: z.boolean().optional().default(false).describe('Preserve line order'),
         keepUnmatchedLines: z.boolean().optional().default(false).describe('Keep unmatched lines'),
         useSourceLineFeeds: z.boolean().optional().default(true).describe('Use source line feeds'),
         addNotMatchedTextInLastLine: z.boolean().optional().default(true).describe('Add unmatched text in last line'),
-        useCurrentTranskript: z.boolean().optional().default(false).describe('Use current transcript'),
+        useCurrentTranskript: z.boolean().optional().default(false).describe('Match against the text already stored for the document instead of recognizing it first'),
         allowDoubleMatching: z.boolean().optional().default(false).describe('Allow double matching'),
         reductionMethod: z.number().int().optional().default(0).describe('Reduction method'),
         blockThresh: z.number().optional().default(0).describe('Block threshold'),
         lineThresh: z.number().optional().default(0.45).describe('Line threshold'),
+      }).refine((v) => exactlyOneOf(v.text, v.textFilePath), {
+        message: 'Provide exactly one of "text" or "textFilePath".',
+      }).refine((v) => v.modelId !== undefined || v.useCurrentTranskript, {
+        message: 'Provide "modelId", or set "useCurrentTranskript" to true.',
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     handleToolRequest(async (params) => {
-      const { collId, modelId, ...query } = params;
-      return transkribusRequest('POST', `/recognition/${collId}/${modelId}/text2ImageMatching`, undefined, query);
+      const { collId, modelId = -1, docId, text, textFilePath, ...query } = params;
+      const form = new FormData();
+      if (textFilePath !== undefined) {
+        const mediaType = /\.docx$/i.test(textFilePath) ? DOCX_MEDIA_TYPE : 'text/plain';
+        appendBytesPart(form, 'file', readLocalFile(textFilePath), basename(textFilePath), mediaType);
+      } else {
+        form.append('file', new Blob([text], { type: 'text/plain' }), 'transcription.txt');
+      }
+      form.append('jsonData', new Blob([JSON.stringify({ docId })], { type: 'application/json' }));
+      return transkribusUpload(`/recognition/${collId}/${modelId}/text2ImageMatching`, form, query);
     })
   );
 

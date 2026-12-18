@@ -598,25 +598,6 @@ export function registerCollectionDocumentTools(server: McpServer): void {
     })
   );
 
-  // 28. POST /collections/{collId}/{id}/imageNames
-  server.registerTool(
-    'transkribus_doc_move_pages_by_image_names',
-    {
-      title: 'Move Pages by Image Names',
-      description: 'Move pages within a document based on image names.',
-      inputSchema: z.object({
-        collId: CollIdSchema,
-        id: DocIdSchema,
-        body: z.record(z.string(), z.unknown()).describe('Image name mapping data'),
-      }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-    },
-    handleToolRequest(async (params) => {
-      const { collId, id, body } = params;
-      return transkribusRequest('POST', `/collections/${collId}/${id}/imageNames`, body);
-    })
-  );
-
   // 29. POST /collections/{collId}/{id}/list
   server.registerTool(
     'transkribus_doc_update_metadata_v2',

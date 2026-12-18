@@ -72,6 +72,10 @@ write and review code here without another file. It is deliberately NOT the whol
     bulk metadata endpoints take `text/csv` and `text/csv+isad` bodies, not JSON. Saving a page
     transcript is not JSON either: `POST …/{page}/text` takes PAGE XML as `application/xml`, and
     `POST …/{page}/plaintext` takes the bare text as `text/plain`.
+    `POST /collections/{collId}/ead` takes the EAD document as `application/xml`.
+    `text2ImageMatching` is multipart with a `file` part (`.txt` or `.docx`) and a `jsonData` part
+    holding `{"docId":…}` as `application/json`; the OpenAPI does not describe `jsonData`, the shape
+    comes from the Transkribus web app.
 
 - **Hygiene baseline** (since PR #2, merged 2026-05-07): aligned with lexware/hetzner — FSL-1.1-MIT,
   ESLint 10 + `preserve-caught-error`, Vitest 4 dist-exclude, TS6 + `types: ["node"]`, Trusted
