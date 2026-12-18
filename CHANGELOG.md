@@ -11,8 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 Breaking: 25 tools are removed (see Removed): 21 that call routes TrpServer does not have, and
-four for services that Transkribus no longer documents. 279 tools by default, 281 with
-Processing v2.
+four for services that Transkribus no longer documents.
+The default Processing v1 backend now offers the same six tools as v2, so there are
+281 tools with either backend.
+
+### Added
+
+- `transkribus_processing_longpoll` and `transkribus_processing_get_result_zip` work with the
+  default v1 backend. They were available only with `TRANSKRIBUS_PROCESSING_BACKEND=v2` (#127).
+- With v1, the Processing tools accept a job's UUID as `processId`, not only its number (#127).
+- With v1, submit and status results add `terminal`, `pollingAvailable` and `linksByRel` to the
+  API's fields, as v2 already did. `CANCELLED` counts as a terminal status (#127).
 
 ### Removed
 
@@ -69,6 +78,8 @@ Processing v2.
 
 ### Fixed
 
+- The v1 tool descriptions and the README no longer say that results are kept for two days.
+  The current v1 contract does not state a period (#127).
 - `transkribus_page_post_transcript` sends the page as PAGE XML with
   `Content-Type: application/xml`, the only body that the published contract of
   `POST /collections/{collId}/{id}/{page}/text` names. It sent a JSON object. The XML comes from

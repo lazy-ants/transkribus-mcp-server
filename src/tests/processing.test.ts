@@ -466,6 +466,8 @@ describe('Processing tool schemas', () => {
       'transkribus_processing_get_status',
       'transkribus_processing_get_page_xml',
       'transkribus_processing_get_alto_xml',
+      'transkribus_processing_longpoll',
+      'transkribus_processing_get_result_zip',
     ]) {
       const schema = z.toJSONSchema(tools[name].inputSchema!, { io: 'input' }) as {
         required?: string[];

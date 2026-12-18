@@ -44,7 +44,7 @@ describe('reference resource — module content', () => {
     expect(REFERENCE_MD).toContain('24 hours after completion');
     expect(REFERENCE_MD).not.toContain('api-credit.transkribus.org');
     expect(REFERENCE_MD).not.toContain('api-dataset.transkribus.org');
-    expect(REFERENCE_MD).toContain('279 tools by default, 281 with v2');
+    expect(REFERENCE_MD).toContain('281 tools across 23 domains');
     expect(REFERENCE_MD).not.toContain('out of scope');
   });
 

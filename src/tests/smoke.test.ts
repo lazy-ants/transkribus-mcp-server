@@ -60,13 +60,13 @@ function toolCount(server: McpServer): number {
 describe('Transkribus MCP Server — smoke tests', () => {
   beforeEach(() => vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', 'v1'));
   afterEach(() => vi.unstubAllEnvs());
-  it('registers 279 tools for the full server', () => {
+  it('registers 281 tools for the full server', () => {
     const server = freshServer();
     registerAll(server, fullEntry);
     // 5 auth + 116 collections + 40 recognition/training + 13 models + 10 search/KWS
     // + 14 jobs/actions + 24 users/crowd/eLearning + 53 admin/system
-    // + 4 processing (Metagrapho)
-    expect(toolCount(server)).toBe(279);
+    // + 6 processing (Metagrapho)
+    expect(toolCount(server)).toBe(281);
   });
 
   it('registers 5 auth tools', () => {
@@ -254,21 +254,21 @@ describe('Transkribus MCP Server — smoke tests', () => {
     expect(toolCount(server)).toBe(58); // 5 + 5 + 11 + 11 + 13 + 3 + 2 + 8
   });
 
-  it('registers 4 processing tools', () => {
+  it('registers 6 processing tools', () => {
     const server = freshServer();
     registerProcessingTools(server);
-    expect(toolCount(server)).toBe(4);
+    expect(toolCount(server)).toBe(6);
   });
 
-  it('registers 4 tools for the processing entry point', () => {
+  it('registers 6 tools for the processing entry point', () => {
     const server = freshServer();
     registerAll(server, processingEntry);
     // No auth tools: this API uses OIDC bearer tokens, not the legacy
     // JSESSIONID session those tools manage.
-    expect(toolCount(server)).toBe(4);
+    expect(toolCount(server)).toBe(6);
   });
 
-  it('registers 281 full-server and 6 processing-entry tools with v2 selected', () => {
+  it('registers the same 281 full-server and 6 processing-entry tools with v2 selected', () => {
     vi.stubEnv('TRANSKRIBUS_PROCESSING_BACKEND', 'v2');
     const fullServer = freshServer();
     registerAll(fullServer, fullEntry);
